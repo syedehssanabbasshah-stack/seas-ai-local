@@ -32,8 +32,8 @@ shell). After that the app answers and speaks with no internet and no API key.
 On a fresh clone the whole PC path is:
 
 ```bash
-git clone https://github.com/syedehssanabbasshah-stack/seas-ai.git
-cd seas-ai
+git clone https://github.com/syedehssanabbasshah-stack/seas-ai-local.git
+cd seas-ai-local
 npm install            # Electron 45 + builder
 npm run local:setup    # ~2.1 GB: Qwen2.5 3B + llama-server + Piper, resumable
 npm start              # app opens; type "start local brain"
@@ -63,8 +63,8 @@ The same page runs in three places and always looks the same:
 ## Install from GitHub
 
 ```bash
-git clone https://github.com/<your-user>/seas-ai.git
-cd seas-ai
+git clone https://github.com/syedehssanabbasshah-stack/seas-ai-local.git
+cd seas-ai-local
 npm install        # Electron 45 once, ~275 MB
 npm start          # desktop app
 ```
