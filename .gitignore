@@ -40,3 +40,6 @@ artifacts/ref/
 
 .DS_Store
 npm-debug.log*
+
+# temporary git bundles used for offline transfers
+*.bundle
