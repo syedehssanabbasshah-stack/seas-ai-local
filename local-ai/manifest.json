@@ -1,0 +1,165 @@
+{
+  "version": 1,
+  "name": "Seas AI local pack",
+  "about": "The offline brain, the runtime that runs it, and the offline voice. Run `npm run local:setup` once and the app answers without internet or any API key.",
+  "port": 8787,
+  "components": [
+    {
+      "id": "llm-3b",
+      "group": "brain",
+      "name": "Qwen2.5 3B Instruct (Q4_K_M, GGUF)",
+      "about": "The offline brain: a 3B parameter model quantized to 4-bit so a normal laptop can run it. Answers chat, writing, code and questions on the CPU.",
+      "license": "Apache-2.0",
+      "default": true,
+      "files": [
+        {
+          "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/main/qwen2.5-3b-instruct-q4_k_m.gguf",
+          "save": "models/qwen2.5-3b-instruct-q4_k_m.gguf",
+          "size": 2104932768
+        }
+      ]
+    },
+    {
+      "id": "runtime-win",
+      "group": "engine",
+      "platform": "win32",
+      "name": "llama.cpp server (Windows x64, CPU)",
+      "about": "llama-server.exe — loads the model file and serves it on http://127.0.0.1:8787.",
+      "license": "MIT",
+      "default": true,
+      "files": [
+        {
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13075/llama-b13075-bin-win-cpu-x64.zip",
+          "save": "runtime/llama-win.zip",
+          "size": 25641680,
+          "unzip": "runtime/llama"
+        }
+      ]
+    },
+    {
+      "id": "runtime-linux",
+      "group": "engine",
+      "platform": "linux",
+      "name": "llama.cpp server (Linux x64, CPU)",
+      "about": "llama-server — loads the model file and serves it on http://127.0.0.1:8787.",
+      "license": "MIT",
+      "default": true,
+      "files": [
+        {
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13075/llama-b13075-bin-ubuntu-x64.tar.gz",
+          "save": "runtime/llama-linux.tar.gz",
+          "size": 23834476,
+          "unzip": "runtime/llama"
+        }
+      ]
+    },
+    {
+      "id": "runtime-mac",
+      "group": "engine",
+      "platform": "darwin",
+      "name": "llama.cpp server (macOS arm64)",
+      "about": "llama-server — loads the model file and serves it on http://127.0.0.1:8787.",
+      "license": "MIT",
+      "default": true,
+      "files": [
+        {
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13075/llama-b13075-bin-macos-arm64.tar.gz",
+          "save": "runtime/llama-mac.tar.gz",
+          "size": 17202986,
+          "unzip": "runtime/llama"
+        }
+      ]
+    },
+    {
+      "id": "voice-piper-win",
+      "group": "voice",
+      "platform": "win32",
+      "name": "Piper voice engine (Windows x64)",
+      "about": "Piper.exe + espeak-ng data — turns text into speech on this PC, offline.",
+      "license": "MIT",
+      "default": true,
+      "files": [
+        {
+          "url": "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_windows_amd64.zip",
+          "save": "voice/piper-win.zip",
+          "size": 22477236,
+          "unzip": "voice"
+        }
+      ]
+    },
+    {
+      "id": "voice-piper-linux",
+      "group": "voice",
+      "platform": "linux",
+      "name": "Piper voice engine (Linux x86_64)",
+      "about": "Piper + espeak-ng data — turns text into speech on this PC, offline.",
+      "license": "MIT",
+      "default": true,
+      "files": [
+        {
+          "url": "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz",
+          "save": "voice/piper-linux.tar.gz",
+          "size": 26460462,
+          "unzip": "voice"
+        }
+      ]
+    },
+    {
+      "id": "voice-piper-mac",
+      "group": "voice",
+      "platform": "darwin",
+      "name": "Piper voice engine (macOS x64)",
+      "about": "Piper + espeak-ng data — turns text into speech on this Mac, offline.",
+      "license": "MIT",
+      "default": true,
+      "files": [
+        {
+          "url": "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_macos_x64.tar.gz",
+          "save": "voice/piper-mac.tar.gz",
+          "size": 19146927,
+          "unzip": "voice"
+        }
+      ]
+    },
+    {
+      "id": "voice-en",
+      "group": "voice",
+      "name": "English voice — lessac medium",
+      "about": "Natural English (US) voice for Piper. 22.05 kHz, medium quality.",
+      "license": "MIT",
+      "default": true,
+      "files": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx",
+          "save": "voice/en_US-lessac-medium.onnx",
+          "size": 63201294
+        },
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/lessac/medium/en_US-lessac-medium.onnx.json",
+          "save": "voice/en_US-lessac-medium.onnx.json",
+          "size": 4885
+        }
+      ]
+    },
+    {
+      "id": "voice-ur",
+      "group": "voice",
+      "name": "Urdu voice — fasih medium",
+      "about": "Urdu (Pakistan) voice for Piper, so Roman Urdu and Urdu replies are spoken offline.",
+      "license": "MIT",
+      "default": true,
+      "files": [
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/fasih/medium/ur_PK-fasih-medium.onnx",
+          "save": "voice/ur_PK-fasih-medium.onnx",
+          "size": 64832023
+        },
+        {
+          "url": "https://huggingface.co/rhasspy/piper-voices/resolve/main/ur/ur_PK/fasih/medium/ur_PK-fasih-medium.onnx.json",
+          "save": "voice/ur_PK-fasih-medium.onnx.json",
+          "size": 3237
+        }
+      ]
+    }
+  ]
+}

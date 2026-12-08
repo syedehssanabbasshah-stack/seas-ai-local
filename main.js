@@ -1,19 +1,73 @@
 /* ══════════════════════════════════════════════
-   Stonic AI — Electron main process
+   Seas AI — Electron main process
    Serves the static shell over a private app://
    scheme (ES modules need a real origin), opens a
    frameless desktop window and hands the microphone
    permission to the app origin.
    ══════════════════════════════════════════════ */
 
-const { app, BrowserWindow, ipcMain, net, protocol, session, shell } = require('electron');
+const { app, BrowserWindow, globalShortcut, ipcMain, net, protocol, session, shell } = require('electron');
+
+/* The character speaks first — the greeting, a timer, an awareness line — with
+   no click behind it. Chromium's user-gesture rule would keep that audio
+   silent, so the shell is allowed to play its own voice from the start. */
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 const path = require('node:path');
 const fs = require('node:fs');
 const { pathToFileURL } = require('node:url');
+const pcTools = require('./pc.js');
 
 const ROOT = __dirname;
-const ORIGIN = 'app://stonic';
+const ORIGIN = 'app://seas';
 const DEV = process.argv.includes('--dev');
+const LOCAL_ENTRY = `${ORIGIN}/index.html`;
+
+/* ───────────── where the UI comes from ─────────────
+   cloud.json can point the shell at the Cloudflare Pages build: every change
+   published there then shows up in the desktop app too. With no url (or with
+   --local) the bundled files are used, so the app still opens offline. */
+
+function readCloudConfig() {
+  const config = { url: '', clearCache: true };
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'cloud.json'), 'utf8'));
+    if (typeof raw.url === 'string') config.url = raw.url.trim();
+    if (raw.clearCache === false) config.clearCache = false;
+  } catch {
+    /* no cloud.json → bundled shell */
+  }
+  if (process.env.SEAS_CLOUD_URL) config.url = process.env.SEAS_CLOUD_URL.trim();
+  return config;
+}
+
+const CLOUD = process.argv.includes('--local') ? { url: '', clearCache: true } : readCloudConfig();
+
+const CLOUD_ENTRY = (() => {
+  if (!CLOUD.url) return '';
+  try {
+    const url = new URL(CLOUD.url);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return '';
+    return url.toString();
+  } catch {
+    console.error(`[seas] cloud.json url is not a valid URL: ${CLOUD.url}`);
+    return '';
+  }
+})();
+
+const CLOUD_ORIGIN = CLOUD_ENTRY ? new URL(CLOUD_ENTRY).origin : '';
+const TRUSTED_ORIGINS = new Set([CLOUD_ORIGIN].filter(Boolean));
+
+/* The bundled shell (app://seas) and the configured cloud build are the only
+   pages allowed to keep the window controls and the desktop toolkit. */
+function isTrustedShellUrl(url) {
+  if (!url) return false;
+  if (url.startsWith(`${ORIGIN}/`) || url === ORIGIN) return true;
+  try {
+    return TRUSTED_ORIGINS.has(new URL(url).origin);
+  } catch {
+    return false;
+  }
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -73,9 +127,9 @@ function readFile(filePath) {
 
 function errorPage(pathname, roots, error) {
   const detail = error ? `${error.code || error.name}: ${error.message}` : 'file not found';
-  return `<!doctype html><meta charset="utf-8"><title>Stonic AI — file missing</title>
+  return `<!doctype html><meta charset="utf-8"><title>Seas AI — file missing</title>
 <style>body{margin:0;padding:32px;background:#05070a;color:#dbe7f3;font:14px/1.6 ui-monospace,Menlo,Consolas,monospace}h1{font-size:16px;color:#35f0ff;letter-spacing:.08em}code{color:#ffd479}p{opacity:.75}</style>
-<h1>STONIC AI · FILE NOT FOUND</h1>
+<h1>SEAS AI · FILE NOT FOUND</h1>
 <p>Requested: <code>${pathname.replace(/[<>&]/g, '')}</code></p>
 <p>Searched: <code>${roots.join(' · ').replace(/[<>&]/g, '')}</code></p>
 <p>${detail.replace(/[<>&]/g, '')}</p>`;
@@ -121,7 +175,7 @@ async function serveFile(request) {
     }
   }
 
-  const detail = `[stonic] cannot serve ${pathname} — searched: ${roots.join(', ')} — ${lastError?.message || 'not found'}`;
+  const detail = `[seas] cannot serve ${pathname} — searched: ${roots.join(', ')} — ${lastError?.message || 'not found'}`;
   console.error(detail);
   try {
     fs.appendFileSync(path.join(app.getPath('userData'), 'serve-error.log'), `${new Date().toISOString()} ${detail}\n`);
@@ -133,6 +187,72 @@ async function serveFile(request) {
     headers: { 'content-type': 'text/html; charset=utf-8' },
   });
 }
+
+/* ───────────────────── shell loader ───────────────────── */
+
+/* Cloud first (so a Cloudflare deploy is what the app shows), bundled files as
+   the fallback. The cache is cleared in cloud mode so a fresh deploy is never
+   hidden behind a stale module. */
+/* A cloud build is only trusted once it publishes version.json — the marker the
+   live update loop reads. An older deployment without it is skipped, so the
+   bundled UI of this installer is shown instead of a stale page. */
+async function cloudBuildReady() {
+  if (!CLOUD_ENTRY) return false;
+  try {
+    const probe = new URL('version.json', CLOUD_ENTRY).toString();
+    const res = await net.fetch(probe, { headers: { 'cache-control': 'no-cache' } });
+    if (!res.ok) return false;
+    const data = await res.json();
+    return Boolean(data && data.version);
+  } catch (error) {
+    console.error(`[seas] cloud build check failed: ${error?.message || error}`);
+    return false;
+  }
+}
+
+async function loadShell(win) {
+  if (CLOUD_ENTRY && (await cloudBuildReady())) {
+    try {
+      if (CLOUD.clearCache) await session.defaultSession.clearCache();
+      await win.loadURL(CLOUD_ENTRY);
+      console.log(`[seas] UI loaded from cloud: ${CLOUD_ENTRY}`);
+      return;
+    } catch (error) {
+      console.error(`[seas] cloud UI unreachable, using bundled files: ${error?.message || error}`);
+    }
+  } else if (CLOUD_ENTRY) {
+    console.log('[seas] cloud build has no version.json yet — using bundled files');
+  }
+  await win.loadURL(LOCAL_ENTRY);
+}
+
+/* ───────────────────── push-to-talk ───────────────────── */
+
+let pttAccelerator = '';
+
+function registerPushToTalk() {
+  const accelerators = ['`', 'CommandOrControl+`', 'Alt+`'];
+  for (const accelerator of accelerators) {
+    try {
+      if (!globalShortcut.register(accelerator, () => {
+        if (!mainWindow || mainWindow.isDestroyed()) return;
+        if (mainWindow.isFocused()) return; // the page handles it when it has focus
+        mainWindow.show();
+        mainWindow.webContents.send('ptt:toggle');
+      })) continue;
+    } catch {
+      continue;
+    }
+    pttAccelerator = accelerator;
+    console.log(`[seas] push-to-talk key: ${accelerator}`);
+    return;
+  }
+  console.log('[seas] push-to-talk key could not be registered');
+}
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+});
 
 /* ───────────────────── permissions ───────────────────── */
 
@@ -149,7 +269,11 @@ function hardenSession() {
     callback(allowed.has(permission));
   });
 
-  ses.setPermissionCheckHandler((webContents, permission) => allowed.has(permission));
+  ses.setPermissionCheckHandler((webContents, permission) => {
+    if (!allowed.has(permission)) return false;
+    const url = webContents?.getURL?.() || '';
+    return !url || isTrustedShellUrl(url);
+  });
 }
 
 /* ───────────────────── window ───────────────────── */
@@ -172,13 +296,15 @@ function createWindow() {
     titleBarStyle: isMac ? 'hiddenInset' : undefined,
     trafficLightPosition: isMac ? { x: 14, y: 12 } : undefined,
     backgroundColor: '#05070a',
-    title: 'Stonic AI',
+    title: 'Seas AI',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(ROOT, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      // A minimised window must keep talking and keep its timers honest.
+      backgroundThrottling: false,
       spellcheck: true,
     },
   });
@@ -195,13 +321,15 @@ function createWindow() {
     return { action: 'deny' };
   });
 
+  /* Push-to-talk from any app: the key under Esc. While the window has focus the
+     page handles the key itself, so this only fires when another app is in front. */
   mainWindow.webContents.on('will-navigate', (event, url) => {
-    if (url.startsWith(ORIGIN)) return;
+    if (isTrustedShellUrl(url)) return;
     event.preventDefault();
     if (/^https?:/i.test(url)) shell.openExternal(url);
   });
 
-  mainWindow.loadURL(`${ORIGIN}/index.html`);
+  loadShell(mainWindow);
 
   if (DEV) mainWindow.webContents.openDevTools({ mode: 'detach' });
 }
@@ -220,6 +348,29 @@ ipcMain.on('window:maximize', (event) => {
   else win.maximize();
 });
 ipcMain.on('window:close', (event) => windowFrom(event)?.close());
+ipcMain.handle('window:always-on-top', (event, value) => {
+  const win = windowFrom(event);
+  if (!win) return false;
+  win.setAlwaysOnTop(Boolean(value), 'floating');
+  return win.isAlwaysOnTop();
+});
+
+/* ───────────────── desktop control ───────────────── */
+
+/* The renderer names a tool and passes plain arguments; pc.js owns the
+   allow-lists, so a prompt injection cannot turn into a shell command. */
+ipcMain.handle('pc:tool', async (event, payload) => {
+  const from = event.senderFrame?.url || event.sender?.getURL?.() || '';
+  if (!isTrustedShellUrl(from)) {
+    return { ok: false, error: 'desktop control is only available to the Seas AI shell' };
+  }
+  try {
+    const result = await pcTools.invoke(payload?.tool, payload?.args);
+    return { ok: true, result };
+  } catch (error) {
+    return { ok: false, error: error?.message || 'the desktop tool failed' };
+  }
+});
 
 /* ───────────────────── lifecycle ───────────────────── */
 
@@ -233,9 +384,11 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.whenReady().then(() => {
-    app.setAppUserModelId('com.stonic.ai');
+    app.setAppUserModelId('com.seas.ai');
     protocol.handle('app', serveFile);
     hardenSession();
+    registerPushToTalk();
+    console.log(`[seas] UI source: ${CLOUD_ENTRY || 'bundled files'}`);
     createWindow();
 
     app.on('activate', () => {

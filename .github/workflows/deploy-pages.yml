@@ -1,0 +1,56 @@
+name: Deploy to Cloudflare Pages
+
+# Every push to main rebuilds the browser build (`npm run web:build` → dist-web/)
+# and publishes it to the Cloudflare **Pages** project `seas-ai-agent`.
+#
+# Required repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   Pages:Edit permission, created in
+#                          Cloudflare dashboard → My Profile → API Tokens
+#   CLOUDFLARE_ACCOUNT_ID  dashboard → Workers & Pages → Account ID
+#
+# The web build needs no npm dependencies (it only copies files with Node), so
+# this workflow never installs Electron. The local brain stays on the PC:
+# Cloudflare cannot host or run the GGUF model or the llama.cpp/Piper binaries.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  deployments: write
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check the Cloudflare secrets
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID under Settings → Secrets and variables → Actions, then re-run this workflow."
+            exit 1
+          fi
+
+      - name: Build the Pages folder
+        run: npm run web:build
+
+      - name: Publish to Cloudflare Pages
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist-web --project-name=seas-ai-agent --branch=main

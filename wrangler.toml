@@ -1,0 +1,13 @@
+# Seas AI — Cloudflare **Pages** project (not a Worker deploy).
+#
+# Build:  npm run web:build      → output folder: dist-web
+# Deploy: npm run deploy         (build + upload)
+#    or:  npx wrangler pages deploy dist-web --project-name seas-ai-agent
+#
+# Do NOT run `npx wrangler deploy` here. Wrangler sees `pages_build_output_dir`
+# and warns "you have run `wrangler deploy` on a Pages project"; if you answer yes
+# it fails with "Missing entry-point to Worker script or to assets directory",
+# because this project has no Worker entry-point — only the Pages build folder.
+name = "seas-ai"
+pages_build_output_dir = "dist-web"
+compatibility_date = "2026-01-01"

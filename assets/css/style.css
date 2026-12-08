@@ -1,7 +1,7 @@
-/* ══════════════════════════════════════════════════════════════
-   Stonic AI — desktop shell
+/* ════════════════════════════════════════════════════════════
+   Seas AI — desktop shell
    dark glass panels · cyan core · node graph
-   ══════════════════════════════════════════════════════════════ */
+   ════════════════════════════════════════════════════════════ */
 
 :root {
   --bg: #05070a;
@@ -958,6 +958,17 @@ button svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke
   color: var(--txt);
   font: inherit; font-size: 10.6px;
 }
+.field select {
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line-2);
+  border-radius: 8px;
+  background: #0a1118;
+  color: var(--txt);
+  font: inherit; font-size: 10.6px;
+}
+.field select:focus { outline: none; border-color: #2a6f85; box-shadow: 0 0 0 3px rgba(43, 215, 240, 0.08); }
 .field input::placeholder { color: #5b6d7f; }
 .field input:focus { outline: none; border-color: #2a6f85; box-shadow: 0 0 0 3px rgba(43, 215, 240, 0.08); }
 
@@ -1214,3 +1225,223 @@ body.is-desktop .win-btns button.is-max { color: var(--cyan); background: #10192
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
 }
+
+/* ─────────── character look + gender pickers (core panel) ─────────── */
+
+.orb-panel .looks {
+  position: absolute;
+  top: 10px;
+  z-index: 3;
+  display: flex;
+  gap: 4px;
+}
+
+#lookSeg { left: 10px; }
+#avatarGender { right: 10px; }
+
+.orb-panel .looks button {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: var(--dim);
+  background: rgba(8, 14, 20, 0.72);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(6px);
+}
+
+.orb-panel .looks button:hover { color: var(--txt); border-color: var(--line-2); }
+
+.orb-panel .looks button.is-active {
+  color: #061218;
+  background: var(--cyan-2);
+  border-color: var(--cyan-2);
+}
+
+@media (max-width: 620px) {
+  .orb-panel .looks button {
+    font-size: 8px;
+    padding: 3px 6px;
+    letter-spacing: 0.06em;
+  }
+  #avatarGender { top: 34px; }
+}
+
+/* ───────────────── live build helpers ───────────────── */
+
+.hub-gesture {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 22px 20px;
+}
+.hub-gesture.is-hidden, .blueprint.is-hidden { display: none; }
+.hub-gesture h2 { margin: 0; font-size: 17px; letter-spacing: 0.02em; }
+.hub-gesture p { margin: 0; font-size: 12.5px; line-height: 1.65; color: #9fb0c2; }
+
+body.focus-layout .panel.world { display: none; }
+body.focus-layout .shell { grid-template-columns: minmax(0, 1fr) 368px; }
+
+.panel.voice.is-collapsed .voice-body { display: none; }
+.panel.voice.is-collapsed { align-self: start; }
+
+.float-pill.is-on { border-color: rgba(53, 240, 255, 0.55); color: #d8fbff; box-shadow: 0 0 0 1px rgba(53, 240, 255, 0.22) inset; }
+
+/* ───────────────── character picker & push-to-talk ───────────────── */
+
+.seg.wrap { flex-wrap: wrap; row-gap: 6px; }
+
+#personaSeg button { min-width: 72px; }
+#personaSeg button.is-active {
+  border-color: rgba(53, 240, 255, 0.6);
+  color: #d8fbff;
+  box-shadow: 0 0 0 1px rgba(53, 240, 255, 0.22) inset;
+}
+
+#pttChip.is-on b { background: #4dffa8; box-shadow: 0 0 8px rgba(77, 255, 168, 0.8); }
+
+/* ───────────────── support desk, account, banner & sign-in gate ───────────────── */
+
+.is-hidden { display: none !important; }
+
+.banner {
+  position: fixed;
+  left: 50%;
+  top: 10px;
+  transform: translateX(-50%);
+  z-index: 80;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(760px, calc(100vw - 24px));
+  padding: 8px 12px;
+  border: 1px solid rgba(53, 240, 255, 0.28);
+  border-radius: 10px;
+  background: rgba(6, 13, 20, 0.94);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  font-size: 11px;
+  color: #cfeaf5;
+}
+.banner b { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 0.14em; color: #7ff0ff; }
+.banner span { flex: 1; line-height: 1.5; }
+.banner button { background: none; border: 0; color: #6f8698; cursor: pointer; font-size: 12px; padding: 2px 4px; }
+.banner button:hover { color: #d8fbff; }
+
+.support-grid { display: grid; gap: 8px; margin: 4px 0 10px; }
+.support-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #16222d;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(12, 20, 28, 0.9), rgba(8, 14, 20, 0.9));
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.support-card:hover { border-color: rgba(53, 240, 255, 0.45); transform: translateY(-1px); }
+.support-card i {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  border: 1px solid rgba(53, 240, 255, 0.22);
+  background: rgba(53, 240, 255, 0.07);
+  color: #8ff6ff;
+  font-style: normal;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+.support-card div { display: grid; gap: 2px; min-width: 0; }
+.support-card b {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #dceef8;
+  font-family: 'JetBrains Mono', monospace;
+}
+.support-card span { font-size: 12px; color: #8ff6ff; overflow-wrap: anywhere; }
+.support-card em { font-size: 9.5px; font-style: normal; color: #6f8698; }
+
+.acct {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #16222d;
+  border-radius: 10px;
+  background: rgba(9, 15, 21, 0.72);
+  margin-bottom: 12px;
+}
+.acct-row { display: flex; justify-content: space-between; gap: 10px; font-size: 10px; letter-spacing: 0.04em; color: #6f8698; text-transform: uppercase; }
+.acct-row b { color: #cfeaf5; text-transform: none; font-size: 11px; letter-spacing: 0; text-align: right; overflow-wrap: anywhere; }
+
+a.solid-btn, a.ghost-btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+#userAvatar { cursor: pointer; }
+#userAvatar.is-in { color: #d8fbff; border-color: rgba(53, 240, 255, 0.45); }
+#userAvatar.is-admin { box-shadow: 0 0 0 1px rgba(255, 196, 84, 0.55) inset; }
+
+.gate {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(3, 6, 9, 0.86);
+  backdrop-filter: blur(16px);
+}
+body.is-locked { overflow: hidden; }
+body.is-locked .app { filter: blur(2px) saturate(0.7); pointer-events: none; user-select: none; }
+.gate-card {
+  width: min(420px, 100%);
+  padding: 26px 24px 20px;
+  border: 1px solid rgba(53, 240, 255, 0.26);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(9, 17, 24, 0.98), rgba(5, 9, 13, 0.98));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  text-align: center;
+}
+.gate-card .brand-mark { margin: 0 auto 12px; display: block; width: 34px; height: 34px; }
+.gate-card h2 { margin: 0 0 6px; font-size: 18px; letter-spacing: 0.16em; text-transform: uppercase; color: #e6f8ff; }
+.gate-card p { margin: 0 0 14px; font-size: 11.5px; line-height: 1.65; color: #8ca3b5; }
+.gate-google { display: flex; justify-content: center; min-height: 44px; margin: 4px 0 10px; }
+.gate-note { font-size: 10px; color: #ffb3b3; margin: 6px 0; }
+.gate-note[data-kind='warn'] { color: #ffd08a; }
+.gate-foot { font-size: 10px; color: #64798a; margin: 12px 0 0 !important; }
+.gate-foot a { color: #8ff6ff; }
+
+.gate[hidden] { display: none; }
+
+
+/* ── session history rows (SEAS AI · HISTORY) ── */
+.memory-item .session-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.memory-item .session-copy b {
+  font-size: 11px;
+  font-weight: 500;
+  color: #cfe6f5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.memory-item .session-copy span { font: 400 8.5px/1 'JetBrains Mono', monospace; color: #55677a; }
+.memory-item .session-open {
+  width: auto;
+  padding: 4px 8px;
+  border: 1px solid rgba(53, 240, 255, 0.24);
+  border-radius: 6px;
+  color: #9ef1ff;
+  font: 400 8px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.12em;
+}
+.memory-item .session-open:hover { color: #fff; border-color: rgba(53, 240, 255, 0.6); }
+
+/* YouTube playing inside the conversation, the way Stonic shows it */
+.msg .bubble .msg-video{margin-top:8px;display:flex;flex-direction:column;gap:6px;max-width:560px}
+.msg .bubble .msg-video iframe{width:100%;aspect-ratio:16/9;border:1px solid rgba(53,240,255,.28);border-radius:10px;background:#04080d;display:block}
+.msg .bubble .msg-video-open{align-self:flex-start;padding:5px 9px;border-radius:7px;border:1px solid rgba(53,240,255,.3);background:rgba(53,240,255,.08);color:#9df6ff;font:400 8.5px/1 'JetBrains Mono',monospace;letter-spacing:.1em;cursor:pointer;transition:background .15s,border-color .15s}
+.msg .bubble .msg-video-open:hover{background:rgba(53,240,255,.18);border-color:rgba(53,240,255,.55)}
+
+/* tap-to-hear on every reply */
+.msg .bubble .msg-speak{display:inline-flex;align-items:center;justify-content:center;margin-top:8px;margin-left:6px;width:26px;height:26px;border-radius:8px;border:1px solid rgba(53,240,255,.3);background:rgba(53,240,255,.08);color:#9df6ff;font-size:12px;cursor:pointer;vertical-align:middle;transition:background .15s,border-color .15s}
+.msg .bubble .msg-speak:hover{background:rgba(53,240,255,.18);border-color:rgba(53,240,255,.55)}

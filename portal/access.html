@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Sign in · Seas AI</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#050506" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/portal.css" />
+</head>
+<body data-page="access" class="au">
+
+<div class="au-shell">
+
+  <aside class="au-aside">
+    <a class="st-brand" href="/"><span class="st-brand-dot"></span><b>SEAS AI</b></a>
+    <div class="au-aside-copy">
+      <p class="st-eyebrow">Generation 3</p>
+      <h2 class="au-h">One ID.<br>One sign-in.<br>The whole character.</h2>
+      <p>Memories, character and settings stay with your Seas ID — open the AI from any browser and it picks up where you left it.</p>
+    </div>
+    <div class="au-orb-wrap">
+      <div class="st-orb st-orb-md"><span></span><b></b></div>
+      <p class="au-orb-name">SEAS</p>
+      <p class="au-orb-state">waiting for your ID</p>
+    </div>
+    <p class="au-aside-foot">Bukhari Brothers Tech Solutions · WhatsApp 0312-6417088</p>
+  </aside>
+
+  <main class="au-main">
+    <div class="au-card">
+      <div class="au-head">
+        <h1>Welcome</h1>
+        <p>Email aur password se sign in karein. Naya hain to <b>Create ID</b> se apni ID banayein — admin approval ke baad wahi sign-in Seas AI khol deta hai.</p>
+      </div>
+
+      <div id="authAlert" class="alert error hidden" role="alert"></div>
+
+      <div class="au-tabs">
+        <button class="au-tab active" type="button" data-tab="signin">Sign in</button>
+        <button class="au-tab" type="button" data-tab="signup">Create ID</button>
+      </div>
+
+      <!-- SIGN IN -->
+      <div data-pane="signin">
+        <div id="signinAlert" class="alert error hidden" role="alert"></div>
+        <form id="signinForm" novalidate>
+          <label class="au-field">
+            <span>Email / Username</span>
+            <input id="signinEmail" type="text" autocomplete="username" spellcheck="false" placeholder="you@gmail.com" required />
+          </label>
+          <label class="au-field">
+            <span>Password</span>
+            <span class="au-pw">
+              <input id="signinPassword" type="password" autocomplete="current-password" placeholder="••••••••" required />
+              <button class="au-eye" type="button" data-eye="signinPassword" aria-label="Show password">show</button>
+            </span>
+          </label>
+          <div class="au-row">
+            <label class="au-check"><input type="checkbox" id="rememberMe" /> Remember me</label>
+            <a href="/#faq">Forgot password?</a>
+          </div>
+          <button class="st-btn st-btn-light st-btn-block" id="signinBtn" type="submit">Sign in</button>
+        </form>
+        <p class="au-foot">New here? <a href="#" data-tab="signup">Create your access ID</a></p>
+      </div>
+
+      <!-- SIGN UP -->
+      <div data-pane="signup" class="hidden">
+        <div id="signupAlert" class="alert error hidden" role="alert"></div>
+        <form id="signupForm" novalidate>
+          <label class="au-field">
+            <span>Full name</span>
+            <input id="signupName" type="text" autocomplete="name" placeholder="Zohaib Bukhari" required />
+          </label>
+          <label class="au-field">
+            <span>Email address</span>
+            <input id="signupEmail" type="email" autocomplete="email" placeholder="you@gmail.com" required />
+          </label>
+          <label class="au-field">
+            <span>Password</span>
+            <span class="au-pw">
+              <input id="signupPassword" type="password" autocomplete="new-password" placeholder="Kam az kam 8 characters" minlength="8" required />
+              <button class="au-eye" type="button" data-eye="signupPassword" aria-label="Show password">show</button>
+            </span>
+            <em>Password sirf hash ho kar save hota hai — kisi ko nazar nahi aata.</em>
+          </label>
+          <button class="st-btn st-btn-light st-btn-block" id="signupBtn" type="submit">Create my access ID</button>
+        </form>
+        <p class="au-foot">Sign up ke baad admin approval hota hai — approve hone par isi sign-in se Seas AI khul jata hai.</p>
+      </div>
+
+      <p class="au-back"><a href="/">← Back to the site</a></p>
+    </div>
+  </main>
+</div>
+
+<script src="/assets/portal.js"></script>
+</body>
+</html>

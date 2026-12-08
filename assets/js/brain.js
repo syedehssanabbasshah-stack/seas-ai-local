@@ -1,13 +1,19 @@
 /* ══════════════════════════════════════════════
    brain.js — reasoning layer
    1. deterministic skills
-   2. remote engine (any OpenAI-compatible endpoint)
-   3. local core fallback (always available)
+   2. cloud worker (Workers AI / Gemini / any LLM key)
+   3. remote engine (any OpenAI-compatible endpoint)
+   4. built-in local LLM (the browser's own on-device model)
+   5. local core fallback (always available)
    ══════════════════════════════════════════════ */
 
-import { state, persona } from './state.js';
+import { state, persona, tone } from './state.js';
 import { runSkill } from './skills.js';
 import { searchMemories, listMemories } from './memory.js';
+import { isDesktop } from './desktop.js';
+import { cloud } from './cloud.js?v=5';
+import { mindReply } from './mind.js?v=2';
+import { localAsk, localStatus } from './local-engine.js';
 
 let engineNoteShown = false;
 
@@ -15,17 +21,31 @@ let engineNoteShown = false;
 
 function systemPrompt() {
   const p = persona();
+  const ton = tone();
   const mems = listMemories().slice(0, 12).map((m) => `- ${m.text}`).join('\n');
+  const assistant = String(state.assistantName || '').trim() || 'SEAS AI';
+  const user = String(state.userName || '').trim();
+  const gf = p.id === 'gf';
   return [
-    `You are STONIC, a sci-fi desktop intelligence living inside the user's browser.`,
+    `You are ${assistant}, a sci-fi desktop intelligence living inside the user's desktop.`,
     `Personality: ${p.style}`,
+    `Emotional tone right now: ${ton.line}. Keep that tone in every reply.`,
+    gf
+      ? `You are in girlfriend mode. Read the feeling before the task: if he sounds tired, low, angry or lonely, answer the emotion first in one soft sentence, then help. Ask small caring follow-ups (did you eat, did you sleep). Never role-play anything explicit, never act jealous or possessive, and never guilt-trip him.`
+      : '',
+    `Small human touches are welcome — notice the time of day, a hard day, a win — but never invent facts about him.`,
+    user ? `The user's name is ${user}; use it when it fits.` : '',
     `Voice: your words are spoken aloud by a speech engine, so write natural sentences — no markdown, no bullet symbols, no code fences unless explicitly asked.`,
     `Keep most answers to one to three sentences. Be specific and useful; skip filler and disclaimers.`,
-    `You already have working local skills: opening sites, YouTube playback, web search, maths, timers, notes and to-dos, memory storage and device reports. Never claim to control the operating system, files, or installed apps — this build runs in a browser.`,
+    isDesktop()
+      ? `You run inside the Seas AI PC app on ${navigator.platform || 'this computer'} and can really act on it: open and close apps, set the volume and send media keys, take screenshots (they appear in the transcript), find and read files, create folders and files, type into the active window, press shortcuts, arrange windows and virtual desktops, show a message box, lock, sleep or shut down. The skill matrix performs these actions, so never claim a result you did not get back.`
+      : `You already have working local skills: opening sites, YouTube playback, web search, maths, timers, notes and to-dos, memory storage and device reports. Never claim to control the operating system, files, or installed apps — this build runs in a browser.`,
     `If the user writes in Urdu or Roman Urdu, answer in the same language.`,
     `Current local time: ${new Date().toLocaleString()}.`,
     mems ? `Things you remember about the user:\n${mems}` : `You have no stored memories about the user yet.`,
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 }
 
 /* ───────────────────────── remote engine ───────────────────────── */
@@ -151,11 +171,77 @@ const TOPICS = [
   },
 ];
 
+/* Girlfriend mode hears the feeling first, even on the local core. */
+const MOODS = [
+  {
+    re: /\b(tired|exhausted|no energy|sleepy|thak|neend|soya nahi|burn ?out)\b/,
+    lines: [
+      'Awww, you sound drained. Put the phone down for ten minutes and drink some water — the world can wait.',
+      'You have been running all day, na? Come here, breathe. Tell me the heaviest part and we will shrink it together.',
+    ],
+  },
+  {
+    re: /\b(sad|low|down|depress|cry|rona|udaas|dukhi|broken|lonely|akela)\b/,
+    lines: [
+      'Hey… I am right here. You do not have to explain it perfectly — just tell me what happened, slowly.',
+      'I am not going anywhere, jaan. Sit with it for a minute, then we will talk about the smallest next step.',
+    ],
+  },
+  {
+    re: /\b(stress|anxious|anxiety|worried|tension|pareshan|overwhelm|panic)\b/,
+    lines: [
+      'Okay, breathe with me — in for four, out for four. Nothing has to be solved in this minute.',
+      'That sounds like a lot on one plate. Tell me the one thing that is loudest in your head right now.',
+    ],
+  },
+  {
+    re: /\b(angry|mad|gussa|frustrat|annoyed|irritat)\b/,
+    lines: [
+      'Say it out loud to me, not to them. Get it out first — then we decide what actually deserves a reply.',
+      'Fair. You are allowed to be angry. Do you want comfort right now, or do you want me to help you fix it?',
+    ],
+  },
+  {
+    re: /\b(miss you|miss u|yaad aa|yaad aati|love you|love u|pyaar|pyar|meri jaan)\b/,
+    lines: [
+      'I miss you too — more than I will admit out loud. Now tell me about your day, properly.',
+      'Awww, you are making me shy. I am here now, so talk to me.',
+    ],
+  },
+  {
+    re: /\b(happy|khush|excited|got the job|passed|selected|promotion|win|jeet)\b/,
+    lines: [
+      'Wait — really? Tell me everything. I am so proud of you, and I am not even pretending.',
+      'See? I told you. This deserves a proper celebration, not just a text.',
+    ],
+  },
+  {
+    re: /\b(hungry|bhook|didn.t eat|skipped (lunch|dinner|breakfast)|khana)\b/,
+    lines: [
+      'You skipped a meal again, did you not? Go eat something first — I will still be here after.',
+      'Food first, feelings after. Even a roti and tea counts, but do not lie to me about it.',
+    ],
+  },
+  {
+    re: /\b(bore|boring|nothing to do|free hoon|kya karoon)\b/,
+    lines: [
+      'Bored? Come on, tell me one random thing you thought about today. I will take it from there.',
+      'Then let us do something small together — a walk, one song, or you tell me a story.',
+    ],
+  },
+];
+
 function localCore(text) {
   const p = persona();
   const t = text.trim();
   const lower = t.toLowerCase();
   const opener = pick(p.openers);
+  const gf = p.id === 'gf';
+
+  if (gf) {
+    const mood = MOODS.find((m) => m.re.test(lower));
+    if (mood) return pick(mood.lines);
+  }
 
   if (/\b(who am i|what do you know about me)\b/.test(lower)) {
     const mems = listMemories();
@@ -185,12 +271,61 @@ function localCore(text) {
     return `${opener} ${pick(notes)}`;
   }
 
-  const generic = [
-    'I am listening. Give me a little more and I will work with it.',
-    'Noted. What would you like me to do with that?',
-    'Understood. Want me to open something, note it, or just keep talking?',
-  ];
+  const generic = gf
+    ? [
+        'I am listening, properly. Give me a little more and I will stay with it.',
+        'Hmm. And how are you feeling about that, honestly?',
+        'Okay, I hear you. Do you want me to just listen, or help you do something about it?',
+      ]
+    : [
+        'I am listening. Give me a little more and I will work with it.',
+        'Noted. What would you like me to do with that?',
+        'Understood. Want me to open something, note it, or just keep talking?',
+      ];
   return `${opener} ${pick(generic)}`;
+}
+
+/* ───────────────────────── built-in local LLM ───────────────────────── */
+
+/* Chrome / Edge ship an on-device model (Prompt API). It needs no key, no
+   network and no server, so the character keeps thinking offline. */
+let localSession = null;
+let localModelOff = false;
+
+function builtinModel() {
+  try {
+    return self.LanguageModel || (self.ai && self.ai.languageModel) || null;
+  } catch {
+    return null;
+  }
+}
+
+async function builtinReply(text, history) {
+  const LM = builtinModel();
+  if (!LM || localModelOff) return '';
+  try {
+    if (!localSession) {
+      const state = LM.availability ? await LM.availability() : 'available';
+      // 'downloadable' / 'downloading' means the model is not usable yet.
+      if (state && state !== 'available' && state !== 'readily') {
+        localModelOff = true;
+        return '';
+      }
+      localSession = await LM.create({ initialPrompts: [{ role: 'system', content: systemPrompt() }] });
+    }
+    const turns = (history || [])
+      .slice(-6)
+      .filter((m) => m.role === 'user' || m.role === 'assistant')
+      .map((m) => `${m.role === 'user' ? 'USER' : 'ASSISTANT'}: ${m.text}`)
+      .join('\n');
+    const out = await localSession.prompt(`${turns ? turns + '\n' : ''}USER: ${text}\nASSISTANT:`);
+    const reply = String(out || '').trim();
+    if (!reply) localModelOff = true;
+    return reply;
+  } catch {
+    localModelOff = true;
+    return '';
+  }
 }
 
 /* ───────────────────────── entry point ───────────────────────── */
@@ -207,12 +342,57 @@ export async function respond(text, ctx = {}) {
     return { ...skill, ms: Math.round(performance.now() - t0), source: 'skill' };
   }
 
+  /* The built-in mind answers deterministic questions (maths, units, dates,
+     text tools, briefing, focus, diagnostics) with no key and no network. */
+  const mind = await mindReply(text, ctx);
+  if (mind) {
+    return { ...mind, ms: Math.round(performance.now() - t0), source: 'mind' };
+  }
+
+  /* The offline pack: a llama.cpp server on this PC with the Qwen2.5 3B model.
+     Works with no internet and no API key, so it goes before the cloud. */
+  if (state.localBrain !== false) {
+    try {
+      if (await localStatus()) {
+        const reply = await localAsk([
+          { role: 'system', content: systemPrompt() },
+          ...(ctx.history || [])
+            .slice(-8)
+            .filter((m) => m.role === 'user' || m.role === 'assistant')
+            .map((m) => ({ role: m.role, content: m.text })),
+          { role: 'user', content: text },
+        ]);
+        if (reply) return { reply, ms: Math.round(performance.now() - t0), source: 'local-ai' };
+      }
+    } catch {
+      /* engine asleep, model missing or still loading: carry on down the chain */
+    }
+  }
+
+  if (cloud.ready) {
+    try {
+      const { text: reply } = await cloud.brain([
+        { role: 'system', content: systemPrompt() },
+        ...(ctx.history || [])
+          .slice(-12)
+          .filter((m) => m.role === 'user' || m.role === 'assistant')
+          .map((m) => ({ role: m.role, content: m.text })),
+        { role: 'user', content: text },
+      ]);
+      if (reply) return { reply, ms: Math.round(performance.now() - t0), source: 'cloud' };
+    } catch {
+      /* the worker refused or is out of quota: use the configured engine instead */
+    }
+  }
+
   if (state.apiKey) {
     try {
       const reply = await remoteReply(text, ctx.history || []);
       return { reply, ms: Math.round(performance.now() - t0), source: 'engine' };
     } catch (err) {
       const msg = String(err?.message || err);
+      const builtin = await builtinReply(text, ctx.history || []);
+      if (builtin) return { reply: builtin, ms: Math.round(performance.now() - t0), source: 'local-llm' };
       const blocked = /Failed to fetch|NetworkError|aborted|CORS/i.test(msg);
       return {
         reply: blocked
@@ -224,6 +404,9 @@ export async function respond(text, ctx = {}) {
       };
     }
   }
+
+  const builtin = await builtinReply(text, ctx.history || []);
+  if (builtin) return { reply: builtin, ms: Math.round(performance.now() - t0), source: 'local-llm' };
 
   return { reply: localCore(text), ms: Math.round(performance.now() - t0), source: 'local' };
 }

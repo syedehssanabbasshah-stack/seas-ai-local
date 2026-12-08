@@ -1,11 +1,11 @@
 {
-  "name": "stonic-ai-desktop",
-  "productName": "Stonic AI",
-  "version": "3.1.22",
-  "description": "Stonic AI — desktop personal assistant shell (Electron wrapper)",
-  "author": "Stonic AI",
+  "name": "seas-ai-desktop",
+  "productName": "Seas AI",
+  "version": "4.1.0",
+  "description": "Seas AI — desktop personal assistant shell (Electron wrapper)",
+  "author": "Seas AI",
   "main": "main.js",
-  "desktopName": "com.stonic.ai.desktop",
+  "desktopName": "com.seas.ai.desktop",
   "private": true,
   "license": "UNLICENSED",
   "scripts": {
@@ -14,16 +14,30 @@
     "pack": "electron-builder --dir",
     "dist": "electron-builder --publish never",
     "dist:win": "electron-builder --win nsis --publish never",
-    "dist:linux": "electron-builder --linux AppImage --publish never"
+    "dist:linux": "electron-builder --linux AppImage --publish never",
+    "local:status": "node scripts/local-ai-setup.mjs",
+    "local:setup": "node scripts/local-ai-setup.mjs --install",
+    "local:setup:all": "node scripts/local-ai-setup.mjs --install --all",
+    "web:build": "node scripts/web-build.mjs",
+    "web:zip": "npm run web:build && node scripts/cloudflare-zip.mjs",
+    "web:preview": "python3 -m http.server 3002 --directory dist-web --bind 0.0.0.0",
+    "web:deploy": "npx --yes wrangler pages deploy dist-web --project-name seas-ai-agent",
+    "deploy": "npm run web:build && npm run web:deploy",
+    "portal:build": "node scripts/portal-build.mjs",
+    "portal:zip": "npm run portal:build && node scripts/portal-zip.mjs",
+    "portal:single": "node scripts/portal-single.mjs",
+    "app:single": "node scripts/app-single.mjs",
+    "upload:full": "node scripts/full-upload.mjs",
+    "portal:dev": "npm run portal:build && wrangler dev --config dist-portal/wrangler.toml --port 3010"
   },
   "devDependencies": {
     "electron": "^45.4.1",
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "com.stonic.ai",
-    "productName": "Stonic AI",
-    "copyright": "Copyright © 2026 Stonic AI",
+    "appId": "com.seas.ai",
+    "productName": "Seas AI",
+    "copyright": "Copyright © 2026 Seas AI",
     "asar": false,
     "directories": {
       "output": "dist",
@@ -32,7 +46,12 @@
     "files": [
       "index.html",
       "main.js",
+      "pc.js",
       "preload.js",
+      "cloud.json",
+      "manifest.webmanifest",
+      "local-ai/manifest.json",
+      "local-ai/README.md",
       "assets/**/*",
       "package.json"
     ],
@@ -45,8 +64,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
-      "artifactName": "Stonic-AI-${version}-Setup.${ext}"
+      "artifactName": "Seas-AI-${version}-Setup.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -55,9 +73,9 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Stonic AI",
+      "shortcutName": "Seas AI",
       "runAfterFinish": true,
-      "uninstallDisplayName": "Stonic AI ${version}"
+      "uninstallDisplayName": "Seas AI ${version}"
     },
     "linux": {
       "target": [
@@ -68,19 +86,18 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
       "syncDesktopName": true,
       "category": "Utility",
       "synopsis": "Sci-fi AI desktop assistant",
-      "description": "Stonic AI — voice-driven sci-fi desktop assistant shell.",
+      "description": "Seas AI — voice-driven sci-fi desktop assistant shell.",
       "desktop": {
         "entry": {
-          "Name": "Stonic AI",
+          "Name": "Seas AI",
           "Comment": "Sci-fi AI desktop assistant",
           "Categories": "Utility;"
         }
       },
-      "artifactName": "Stonic-AI-${version}-${arch}.${ext}"
+      "artifactName": "Seas-AI-${version}-${arch}.${ext}"
     }
   }
 }

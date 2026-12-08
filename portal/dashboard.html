@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>My ID · Seas AI Access</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#020617" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<link rel="stylesheet" href="/assets/portal.css" />
+</head>
+<body data-page="dash">
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark">S</span>
+      <span>
+        <span class="brand-name">SEAS AI</span>
+        <span class="brand-sub">Member Dashboard</span>
+      </span>
+    </a>
+    <nav class="nav-links">
+      <a data-ai-url href="/api/sso/start"><i class="fa-solid fa-comment-dots" style="margin-right:6px"></i>Open Seas AI</a>
+      <button class="btn btn-small btn-ghost" id="signOut" type="button">Sign out</button>
+    </nav>
+  </div>
+</header>
+
+<main class="dash wrap" id="dashBody">
+  <div class="dash-head">
+    <span class="eyebrow"><span class="dot"></span> Active member</span>
+    <h1>Welcome, <span data-member="name">member</span></h1>
+    <p class="muted small">Yeh aapka Seas AI access card hai. ID ko sambhal kar rakhein.</p>
+    <div id="pendingNote" class="alert info hidden" role="status" style="margin-top:16px">
+      Aap ki ID ban gayi hai — abhi <b>admin approval</b> ka intezar hai. Approve hone ke baad isi email aur
+      password se sign in karein, aap seedha Seas AI mein khul jayenge.
+    </div>
+  </div>
+
+  <div class="grid-2" style="align-items:start">
+    <section class="id-card">
+      <div class="row-between">
+        <div class="row">
+          <span class="icon-tile" style="border-radius:999px" data-member="initial">S</span>
+          <div>
+            <div class="mono small dim" style="letter-spacing:.16em">MEMBER ACCESS</div>
+            <div style="font-weight:600" data-member="name">—</div>
+          </div>
+        </div>
+        <span class="tag active" data-member="statusTag">Active</span>
+      </div>
+      <div class="id-value" data-member="id">—</div>
+      <div class="row" style="gap:8px">
+        <button class="btn btn-small" id="copyId" type="button"><i class="fa-regular fa-copy"></i> Copy ID</button>
+        <span class="pill gold" data-member="plan">Founder</span>
+      </div>
+      <dl class="kv">
+        <dt>Email</dt><dd data-member="email">—</dd>
+        <dt>Joined</dt><dd data-member="joined">—</dd>
+        <dt>Last sign in</dt><dd data-member="last">—</dd>
+        <dt>Status</dt><dd data-member="status">ACTIVE</dd>
+      </dl>
+    </section>
+
+    <div class="stack">
+      <section class="card">
+        <h3 style="margin-top:0"><i class="fa-solid fa-bolt" style="color:var(--gold);margin-right:8px"></i>Aage kya?</h3>
+        <p>Seas AI assistant kholne ke liye neeche button dabayein — account portal se seedha AI app mein khul jata hai, dobara password ki zaroorat nahi.</p>
+        <div class="row" style="margin-top:18px;flex-wrap:wrap">
+          <a class="btn btn-primary" data-ai-url href="/api/sso/start">Open Seas AI</a>
+          <a class="btn btn-ghost" href="/#support">Get support</a>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head"><h2>Support</h2></div>
+        <div class="panel-body support-grid" style="padding:14px">
+          <a class="support-item" data-support="whatsapp" href="https://wa.me/923126417088" target="_blank" rel="noopener">
+            <span class="k">WhatsApp</span><span class="v">0312-6417088</span>
+          </a>
+          <div class="support-item">
+            <span class="k">Call</span><span class="v" data-support="calls">0312-6417088 · 0320-8450372</span>
+          </div>
+          <a class="support-item" data-support="email" href="mailto:infobukharibrothertechsolution@gmail.com">
+            <span class="k">Email</span><span class="v">infobukharibrothertechsolution@gmail.com</span>
+          </a>
+          <a class="support-item" data-support="site" href="https://bukharibrotherstechsolutions.com/" target="_blank" rel="noopener">
+            <span class="k">Website</span><span class="v">bukharibrotherstechsolutions.com</span>
+          </a>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<script src="/assets/portal.js"></script>
+</body>
+</html>

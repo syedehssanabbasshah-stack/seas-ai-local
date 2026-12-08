@@ -1,0 +1,15 @@
+# Seas AI — deploy launcher
+#
+# Yeh folder app khud deploy nahi karta. Site build hoti hai `../dist-web` mein
+# (repo root se `npm run web:build`) aur Cloudflare **Pages** project
+# `seas-ai-agent` par jati hai.
+#
+#   Deploy:  deploy.cmd   (ya PowerShell: deploy.ps1)
+#   Ya root se:  npm run deploy
+#
+# `npx wrangler deploy` yahan nahi chalana — yeh Workers ka command hai aur
+# "Missing entry-point to Worker script or to assets directory" deta hai.
+# Sahi command:  npx wrangler pages deploy ../dist-web --project-name seas-ai-agent
+name = "seas-ai-agent"
+pages_build_output_dir = "../dist-web"
+compatibility_date = "2026-01-01"

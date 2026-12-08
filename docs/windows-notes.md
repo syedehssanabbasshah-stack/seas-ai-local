@@ -1,0 +1,78 @@
+## Downloads in this release
+
+| File | For |
+| --- | --- |
+| `Seas-AI-<version>-Setup.exe` | Windows 10/11 x64 installer |
+| `Seas-AI-<version>-x86_64.AppImage` | Linux x64 |
+| `Seas-AI-Cloudflare-<version>.zip` | Web build for Cloudflare Pages |
+
+---
+
+# Windows: "Smart App Control blocked an app that may be unsafe"
+
+Windows 11 shows this box for `Seas AI.exe` because the installer is **not code-signed**.
+Nothing is corrupt: Smart App Control only runs apps that are signed by a trusted
+publisher or already have a good reputation, and it has **no "Run anyway" button**.
+
+The blocked path is the installed copy, so you can fix it without downloading anything
+again.
+
+## Fix it on this PC (about 2 minutes)
+
+1. Start menu → **Windows Security**.
+2. **App & browser control** → **Smart App Control settings**.
+3. Set it to **Off**, confirm, then launch `Seas AI` (or run
+   `Seas-AI-<version>-Setup.exe` again).
+
+What to expect:
+
+- Microsoft does not allow Smart App Control to be switched back on without resetting
+  Windows. Windows Security will keep saying the device is "less protected" — that is
+  the normal consequence of turning it off, not an error.
+- If the exe was downloaded with a browser, also open its **Properties → General →
+  Unblock** before running.
+
+## If you want to keep Smart App Control on
+
+Use a build Windows already trusts:
+
+- **Web app (nothing to install):** https://seas-ai-agent.pages.dev/
+- **From source:** `npm install` then `npm start` in the repo — Electron is signed by
+  GitHub/Microsoft tooling, so nothing is blocked.
+
+## Fix it for every user (code signing)
+
+The build workflow signs `Seas AI.exe` and the installer automatically as soon as two
+repository secrets exist. How to obtain a certificate, which kinds Smart App Control
+accepts, and how to store it safely is in [code-signing.md](code-signing.md).
+
+| Secret | Value |
+| --- | --- |
+| `CSC_LINK` | base64 of your `.pfx`, or an https URL to it |
+| `CSC_KEY_PASSWORD` | the `.pfx` password |
+
+A self-signed certificate does **not** help: Smart App Control needs a certificate from
+a public CA (OV/EV code signing, normally delivered through the CA's cloud HSM because
+private keys may no longer be exported since June 2023), a signing service such as
+Azure Artifact Signing, or a free service for open-source projects such as
+SignPath Foundation.
+
+The `windows` job records the Authenticode status and publisher of every `.exe` on the
+run summary, and fails if a configured certificate did not validly sign a file — so an
+unsigned build is never released by accident. Setting the repository variable
+`REQUIRE_CODE_SIGNING` to `true` makes unsigned builds fail instead of shipping. Once the
+secrets are set, the next tagged build ships a signed `Seas AI.exe` and
+`Seas-AI-<version>-Setup.exe` that Smart App Control accepts.
+
+## Verify a download
+
+Every release is built by GitHub Actions from the tagged commit. On Windows, check a
+download with:
+
+```powershell
+Get-AuthenticodeSignature .\Seas-AI-<version>-Setup.exe | Format-List Status, StatusMessage
+```
+
+`Status` must be `Valid`; `NotSigned` means it is a build from before signing was
+enabled. The same status is printed in the `Verify Authenticode signature` step of the
+workflow run.

@@ -1,10 +1,42 @@
 node_modules/
 dist/
+dist-web/
+dist-cloudflare/
+dist-portal/
+dist-portal-single/
+dist-app-single/
+dist-upload/
 out/
-.DS_Store
-npm-debug.log*
+.wrangler/
+.dev/
 
-# release binaries are too big for GitHub (>100 MB) — build with `npm run dist`
+# Local AI pack: weights and runtimes are downloaded by `npm run local:setup`,
+# never committed (the model alone is ~2 GB and GitHub rejects files over 100 MB).
+local-ai/models/
+local-ai/runtime/
+local-ai/voice/
+local-ai/installed.json
+local-ai/engine.log
+*.gguf
+*.part
+
+# Build / release artefacts and scratch folders — rebuild with the scripts
 artifacts/*.AppImage
 artifacts/*.exe
 artifacts/*.zip
+artifacts/*.bundle
+*.zip
+_upstream/
+_parts/
+_b64/
+.patch/
+artifacts/ref/
+.freebuff-browser-*
+
+# Code signing keys must never be committed
+*.pfx
+*.p12
+*.b64
+
+.DS_Store
+npm-debug.log*

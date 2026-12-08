@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Seas AI — The AI presence that lives in your PC</title>
+<meta name="description" content="Seas AI is an AI presence that lives in your PC. It talks, it remembers you, and it helps around your system — with a voice, a character and a memory of you." />
+<meta name="theme-color" content="#050506" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/portal.css" />
+</head>
+<body data-page="home" class="st">
+
+<!-- ───────────────────────────── NAV ───────────────────────────── -->
+<header class="st-nav" id="top">
+  <div class="st-wrap st-nav-in">
+    <a class="st-brand" href="/" aria-label="Seas AI home">
+      <span class="st-brand-dot"></span>
+      <b>SEAS AI</b>
+    </a>
+    <nav class="st-links" aria-label="Site">
+      <a href="#top" data-i18n="n.home">Home</a>
+      <a href="#inside" data-i18n="n.about">About</a>
+      <a href="#plans" data-i18n="n.pricing">Pricing</a>
+      <a href="#download" data-i18n="n.download">Download</a>
+      <a href="#blog" data-i18n="n.blog">Blog</a>
+      <a href="#guide" data-i18n="n.guide">Guide</a>
+      <a href="#contact" data-i18n="n.contact">Contact</a>
+    </nav>
+    <div class="st-nav-cta">
+      <label class="st-sel" title="Language">
+        <select data-lang-select aria-label="Language"></select>
+      </label>
+      <label class="st-sel st-sel-cur" title="Currency">
+        <select data-cur-select aria-label="Currency"></select>
+      </label>
+      <a class="st-btn st-btn-ghost st-btn-sm" data-session-link href="/access?mode=signin" data-i18n="n.signin">Sign in</a>
+      <a class="st-btn st-btn-light st-btn-sm" data-signup-cta href="/access" data-i18n="n.start">Get Started</a>
+    </div>
+  </div>
+</header>
+
+<main>
+
+<!-- ───────────────────────────── HERO ───────────────────────────── -->
+<section class="st-hero">
+  <div class="st-wrap">
+    <p class="st-kicker"><span class="st-live"></span> <span data-i18n="h.kick">Generation 3 · Windows, web and your phone</span></p>
+    <h1 class="st-h1" data-i18n-html="h.title">It's an<br><em>emotional</em><br>presence that lives<br>inside your system.</h1>
+    <p class="st-sub" data-i18n="h.sub">It talks. It remembers you. It helps around your PC.</p>
+    <div class="st-hero-cta">
+      <a class="st-btn st-btn-light" data-signup-cta href="/access" data-i18n="h.c1">Get my access ID</a>
+      <a class="st-btn st-btn-ghost" href="/access?mode=signin" data-i18n="h.c2">I already have one</a>
+    </div>
+    <p class="st-fine" data-i18n="h.fine">Free to join. Your access ID is approved by the team, then the AI opens with one sign-in.</p>
+    <div id="closedBanner" class="alert info hidden" data-closed-banner>Nayi IDs filhal band hain — sign in karein ya support se rabta karein.</div>
+  </div>
+
+  <!-- the app, drawn in CSS so it never breaks and never loads slowly -->
+  <div class="st-wrap">
+    <div class="st-shot">
+      <div class="st-shot-bar"><i></i><i></i><i></i><em>Seas AI · Generation 3</em><span>v3.9.0</span></div>
+      <div class="st-shot-body">
+        <aside class="st-shot-side">
+          <p class="st-shot-label">Your world</p>
+          <div class="st-pick"><b>From your work</b><span>What changed today, and what it means</span></div>
+          <div class="st-pick"><b>Something you follow</b><span>The one update worth your time</span></div>
+          <div class="st-pick"><b>For your goals</b><span>A find that moves you forward</span></div>
+          <p class="st-shot-label st-mt">Circuits</p>
+          <ul class="st-circ">
+            <li><i></i> Memory</li>
+            <li><i></i> Skills</li>
+            <li><i></i> Character</li>
+            <li><i></i> Settings</li>
+          </ul>
+        </aside>
+        <div class="st-shot-core">
+          <div class="st-orb"><span></span><b></b></div>
+          <p class="st-core-name">SEAS</p>
+          <p class="st-core-state">listening · memory on</p>
+          <div class="st-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <aside class="st-shot-chat">
+          <div class="st-bub them">Aaj ka plan kya hai?</div>
+          <div class="st-bub me">Teen cheezein — inbox, deploy, phir break. Sab yaad hai mujhe.</div>
+          <div class="st-bub them">Chalo pehli se shuru karein.</div>
+          <div class="st-composer"><span>Type to Seas Voice…</span><i></i></div>
+        </aside>
+      </div>
+    </div>
+    <p class="st-caption">A real look at the app: your world on the left, the character in the middle, the conversation on the right.</p>
+  </div>
+</section>
+
+<!-- ───────────────────────────── INSIDE ───────────────────────────── -->
+<section class="st-sec" id="inside">
+  <div class="st-wrap">
+    <p class="st-eyebrow">Inside Seas</p>
+    <h2 class="st-h2">Meet Seas.<br>A presence with a voice, a personality,<br>and a memory of you.</h2>
+    <div class="st-thirds">
+      <article class="st-tile">
+        <div class="st-tile-art st-art-voice"><span></span><span></span><span></span><span></span><span></span></div>
+        <h3>Voice</h3>
+        <p>Talk naturally. It answers like someone, not something — in its own voice, with its own tone.</p>
+      </article>
+      <article class="st-tile">
+        <div class="st-tile-art st-art-core"><div class="st-mini-orb"></div></div>
+        <h3>System Core</h3>
+        <p>Memory, character and skills, visibly alive. You can watch it think before it answers.</p>
+      </article>
+      <article class="st-tile">
+        <div class="st-tile-art st-art-chars"><i>J</i><i>M</i><i>F</i></div>
+        <h3>Characters</h3>
+        <p>An assistant, a mentor, a best friend, or one you shape yourself — with the look you pick.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── CHARACTER ───────────────────────────── -->
+<section class="st-sec st-sec-alt" id="character">
+  <div class="st-wrap st-split">
+    <div class="st-split-art">
+      <div class="st-core-card">
+        <div class="st-orb st-orb-lg"><span></span><b></b></div>
+        <p class="st-core-name">SEAS</p>
+        <p class="st-core-state">four circuits · all awake</p>
+        <div class="st-core-grid">
+          <div><b>1,284</b><span>memories</span></div>
+          <div><b>24</b><span>skills</span></div>
+          <div><b>6</b><span>characters</span></div>
+          <div><b>on</b><span>voice</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="st-split-copy">
+      <p class="st-eyebrow">The character</p>
+      <h2 class="st-h2">Meet the mind<br>you talk to.</h2>
+      <p class="st-p">This is the living core of Seas: the character you talk to. Press Start AI, say something, and watch it think. Four circuits shape who it is.</p>
+      <ol class="st-list">
+        <li><span>01</span><div><b>Memory</b><p>It remembers you — your name, your day, the things you care about. Saved on your own device.</p></div></li>
+        <li><span>02</span><div><b>Skills</b><p>The everyday things it can do for you when you ask: search, read a page, open a tool, keep a note.</p></div></li>
+        <li><span>03</span><div><b>Character</b><p>Who it is. An assistant, a mentor, a best friend, or one you create — with an avatar you choose.</p></div></li>
+        <li><span>04</span><div><b>Settings</b><p>Full control over how it listens, thinks and behaves. Awareness, voice and memory are your switches.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── PUSH TO TALK ───────────────────────────── -->
+<section class="st-sec">
+  <div class="st-wrap st-center">
+    <p class="st-eyebrow">Push-to-talk</p>
+    <h2 class="st-h2">Hold one key.<br>Talk from any app.</h2>
+    <p class="st-p st-center-p">Hold the key below <kbd class="st-kbd">Esc</kbd>, say what's on your mind, and let go. Seas answers right away — while you stay in whatever you're doing.</p>
+    <div class="st-keyboard" aria-hidden="true">
+      <div class="st-key-row"><kbd>Esc</kbd><kbd class="lit">F1</kbd><kbd>F2</kbd><kbd>F3</kbd><kbd>F4</kbd><kbd>F5</kbd><kbd>F6</kbd><kbd>F7</kbd><kbd>F8</kbd><kbd>F9</kbd><kbd>F10</kbd><kbd>F11</kbd><kbd>F12</kbd></div>
+      <div class="st-key-row"><kbd class="lit wide">`</kbd><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd><kbd>5</kbd><kbd>6</kbd><kbd>7</kbd><kbd>8</kbd><kbd>9</kbd><kbd>0</kbd><kbd>-</kbd><kbd>=</kbd><kbd class="wide2">Backspace</kbd></div>
+      <div class="st-key-row"><kbd class="wide2">Tab</kbd><kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd><kbd>R</kbd><kbd>T</kbd><kbd>Y</kbd><kbd>U</kbd><kbd>I</kbd><kbd>O</kbd><kbd>P</kbd><kbd>[</kbd><kbd>]</kbd></div>
+      <div class="st-key-row"><kbd class="wide2">Caps</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><kbd>F</kbd><kbd>G</kbd><kbd>H</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd><kbd>;</kbd><kbd>'</kbd><kbd class="wide2">Enter</kbd></div>
+      <div class="st-key-row"><kbd class="wide2">Shift</kbd><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><kbd>V</kbd><kbd>B</kbd><kbd>N</kbd><kbd>M</kbd><kbd>,</kbd><kbd>.</kbd><kbd>/</kbd><kbd class="wide2">Shift</kbd></div>
+    </div>
+    <p class="st-fine">The highlighted key is the default. Prefer another? Pick <b>Ctrl + Space</b> or <b>Insert</b> in settings, or switch to hands-free conversation any time.</p>
+  </div>
+</section>
+
+<!-- ───────────────────────────── YOUR WORLD ───────────────────────────── -->
+<section class="st-sec st-sec-alt" id="world">
+  <div class="st-wrap st-split st-split-rev">
+    <div class="st-split-copy">
+      <p class="st-eyebrow">Your World</p>
+      <h2 class="st-h2">Three things<br>for you, every day.</h2>
+      <p class="st-p">Once a day Seas reads what it remembers about you, looks at what is happening, and leaves you three short picks with one clear summary.</p>
+      <ul class="st-bullets">
+        <li>Picked from your memories — not random news.</li>
+        <li>Three short labels and one summary you can actually use.</li>
+        <li>Tap one, and talk about it with your character.</li>
+      </ul>
+      <p class="st-fine">Runs on your own AI engine — Workers AI, Gemini, or a key you add in settings.</p>
+    </div>
+    <div class="st-split-art">
+      <div class="st-world-card">
+        <div class="st-world-head"><b>Your world</b><span>Sunday, 14 December</span></div>
+        <div class="st-world-pick"><em>From your work</em><b>What changed in your field today</b><span>And what it means for the week you planned.</span></div>
+        <div class="st-world-pick"><em>Something you follow</em><b>The one update worth your time</b><span>In a single clear line.</span></div>
+        <div class="st-world-pick"><em>For your goals</em><b>A find that moves you forward</b><span>From today, for the thing you keep saying you'll start.</span></div>
+        <div class="st-world-sum"><b>Today's summary</b><span>A short note on what it looked at, and one useful next step.</span></div>
+        <p class="st-world-foot">Tap one to talk about it</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── REMOTE ───────────────────────────── -->
+<section class="st-sec">
+  <div class="st-wrap st-split">
+    <div class="st-split-art">
+      <div class="st-phone">
+        <div class="st-phone-notch"></div>
+        <div class="st-phone-screen">
+          <p class="st-phone-name">SEAS</p>
+          <div class="st-phone-orb"><span></span></div>
+          <div class="st-wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <p class="st-phone-state">on a call · from your PC</p>
+          <div class="st-phone-actions"><i></i><i class="end"></i><i></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="st-split-copy">
+      <p class="st-eyebrow">Seas Remote</p>
+      <h2 class="st-h2">Seas,<br>in your pocket.</h2>
+      <p class="st-p">Step out, pop in your earbuds, and keep the conversation going. Call Seas from your phone — the same character, the same voice, same memory, while your PC is on.</p>
+      <ol class="st-steps">
+        <li><span>1</span> Open Seas AI on your PC and sign in</li>
+        <li><span>2</span> Settings → Seas Remote</li>
+        <li><span>3</span> Scan the code with your phone</li>
+      </ol>
+      <p class="st-fine">Works while your PC is on and Seas is open, signed in to the same access ID.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── TRUST ───────────────────────────── -->
+<section class="st-sec st-sec-alt">
+  <div class="st-wrap">
+    <p class="st-eyebrow">Why it feels different</p>
+    <h2 class="st-h2">Not another tab.<br>Not another chatbot.</h2>
+    <div class="st-thirds">
+      <article class="st-quiet">
+        <b>It remembers you</b>
+        <p>Your name, your plans, the things that matter to you. Memory lives on your device, and you can read it, edit it, or wipe it in one click.</p>
+      </article>
+      <article class="st-quiet">
+        <b>It's yours</b>
+        <p>Choose who it is and give it a name. Female or male character, three looks, six modes — the same character every time you come back.</p>
+      </article>
+      <article class="st-quiet">
+        <b>It's looked after</b>
+        <p>Built and supported by Bukhari Brothers Tech Solutions. Real people on WhatsApp — not a ticket queue that never answers.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── BUSINESS DASHBOARD ───────────────────────────── -->
+<section class="st-sec st-sec-alt st-numbers" id="numbers">
+  <div class="st-wrap">
+    <p class="st-eyebrow">Business dashboard</p>
+    <div class="st-statgrid" data-home-stats>
+      <div class="st-statcard"><b>24</b><span>Active projects</span></div>
+      <div class="st-statcard"><b>98%</b><span>Client success</span></div>
+      <div class="st-statcard"><b>120+</b><span>Websites built</span></div>
+      <div class="st-statcard"><b>40+</b><span>Verified vendors</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── PLANS ───────────────────────────── -->
+<section class="st-sec" id="plans">
+  <div class="st-wrap">
+    <p class="st-eyebrow st-center" data-i18n="p.eyebrow">Seas Cloud</p>
+    <h2 class="st-h2 st-center" data-i18n-html="p.title">Monthly plans.<br>No API keys.</h2>
+    <p class="st-p st-center-p" data-i18n="p.sub">Seas Cloud runs the AI on our servers, so you never need an API key. Pick a plan after your ID is approved.</p>
+
+    <div class="st-curbar">
+      <span data-i18n="p.cur">Show prices in</span>
+      <label class="st-sel st-sel-lg"><select data-cur-select aria-label="Currency"></select></label>
+      <span class="st-curbar-note" data-i18n="p.billed">Billed in USD</span>
+    </div>
+
+    <div class="st-life">
+      <p class="st-life-copy"><b data-i18n="p.life">Seas Lifetime</b> <span data-i18n="p.lifeNote">Pay once and keep the desktop app forever — the first month of Power is included.</span></p>
+      <div class="st-life-cta">
+        <span class="st-life-price"><span data-price="lifetime">$149</span><em data-i18n="p.one">one time</em></span>
+        <a class="st-btn st-btn-light st-btn-sm" href="https://wa.me/923126417088?text=Assalam%20o%20Alaikum%2C%20mujhe%20Seas%20AI%20Lifetime%20plan%20chahiye." target="_blank" rel="noopener" data-i18n="p.lifeCta">Get lifetime</a>
+      </div>
+    </div>
+
+    <div class="st-plans">
+      <article class="st-plan">
+        <p class="st-plan-tag" data-i18n="p.t1">Starter</p>
+        <h3 data-i18n="p.n1">Trial ID</h3>
+        <p class="st-price">
+          <span class="st-amount" data-price="starter">Free</span>
+          <span class="st-per" data-i18n="p.month">per month</span>
+          <span class="st-usd" data-usd="starter"></span>
+        </p>
+        <p class="st-plan-desc" data-i18n="p.d1">For trying Seas before you pay.</p>
+        <ul data-feats="p.f1">
+          <li>One access ID</li>
+          <li>Voice, memory and six characters</li>
+          <li>Runs in every modern browser</li>
+          <li>Updated automatically</li>
+        </ul>
+        <a class="st-btn st-btn-ghost st-btn-block" data-signup-cta href="/access" data-i18n="p.c1">Create my ID</a>
+      </article>
+
+      <article class="st-plan st-plan-hi">
+        <p class="st-plan-tag" data-i18n="p.t2">Basic</p>
+        <h3 data-i18n="p.n2">Basic</h3>
+        <p class="st-price">
+          <span class="st-amount" data-price="basic">$15</span>
+          <span class="st-per" data-i18n="p.month">per month</span>
+          <span class="st-usd" data-usd="basic"></span>
+        </p>
+        <p class="st-plan-desc" data-i18n="p.d2">For everyday conversations with Seas.</p>
+        <ul data-feats="p.f2">
+          <li>Everything in Starter</li>
+          <li>No API key, no setup, no extra bills</li>
+          <li>One PC plus the phone remote</li>
+          <li>WhatsApp support</li>
+        </ul>
+        <a class="st-btn st-btn-light st-btn-block" data-signup-cta href="/access" data-i18n="p.c2">Choose Basic</a>
+      </article>
+
+      <article class="st-plan">
+        <p class="st-plan-tag" data-i18n="p.t3">Power</p>
+        <h3 data-i18n="p.n3">Power</h3>
+        <p class="st-price">
+          <span class="st-amount" data-price="power">$39</span>
+          <span class="st-per" data-i18n="p.month">per month</span>
+          <span class="st-usd" data-usd="power"></span>
+        </p>
+        <p class="st-plan-desc" data-i18n="p.d3">For people who keep Seas open all day.</p>
+        <ul data-feats="p.f3">
+          <li>Everything in Basic</li>
+          <li>About 3× the daily usage</li>
+          <li>Long conversations and bigger answers</li>
+          <li>Three PCs and priority support</li>
+        </ul>
+        <a class="st-btn st-btn-ghost st-btn-block" data-signup-cta href="/access" data-i18n="p.c3">Choose Power</a>
+      </article>
+    </div>
+
+    <p class="st-fine st-center-p" data-i18n="p.note">The amount in your currency is an indicative conversion. Payment is taken in US dollars.</p>
+    <p class="st-fine st-center-p" data-i18n="p.fine">Approval comes first, payment after. Card, bank transfer or Easypaisa — arranged with the team on WhatsApp.</p>
+  </div>
+</section>
+
+<!-- ───────────────────────────── DOWNLOAD ───────────────────────────── -->
+<section class="st-sec st-sec-alt" id="download">
+  <div class="st-wrap">
+    <p class="st-eyebrow" data-i18n="n.download">Download</p>
+    <h2 class="st-h2" data-i18n-html="d.title">Your desktop<br>is waiting.</h2>
+    <p class="st-p" data-i18n="d.sub">Download a small portable copy of the app. It stays in your own folder, talks to this site, and keeps the same character, voice and memory.</p>
+    <div class="st-dl-grid" id="dlList">
+      <p class="st-fine">Download list load ho rahi hai…</p>
+    </div>
+
+    <p class="st-fine">Yeh files admin panel ke <b>Products Filemanager</b> se upload hoti hain — jo file admin wahan upload karega, wahi yahan download ke liye show hogi.</p>
+  </div>
+</section>
+
+<!-- ───────────────────────────── BLOG ───────────────────────────── -->
+<section class="st-sec" id="blog">
+  <div class="st-wrap">
+    <p class="st-eyebrow">Blog</p>
+    <h2 class="st-h2">Notes from the build.</h2>
+    <div class="st-thirds">
+      <article class="st-post">
+        <p class="st-post-tag">v3.9.0 · December 2026</p>
+        <h3>Plans, downloads and the whole world</h3>
+        <p>Pricing now shows in any currency, the site speaks eight languages, and every desktop download sits in one place.</p>
+      </article>
+      <article class="st-post">
+        <p class="st-post-tag">v3.5.0</p>
+        <h3>Sign-in opens the AI again</h3>
+        <p>The handoff ticket is checked inside the same worker, so a correct password never ends on an error page.</p>
+      </article>
+      <article class="st-post">
+        <p class="st-post-tag">v3.4.1</p>
+        <h3>Passwords, exactly where Cloudflare allows</h3>
+        <p>Hashing stays inside the Workers limit, so registration and sign-in work in production, not only in local tests.</p>
+      </article>
+    </div>
+    <p class="st-fine">Every change ships with the app itself — small, live, and listed here.</p>
+  </div>
+</section>
+
+<!-- ───────────────────────────── GUIDE ───────────────────────────── -->
+<section class="st-sec st-sec-alt" id="guide">
+  <div class="st-wrap st-split">
+    <div class="st-split-copy">
+      <p class="st-eyebrow">Guide</p>
+      <h2 class="st-h2">Four steps in.</h2>
+      <p class="st-p">From opening this page to talking with Seas — no API key, no setup file, no second password.</p>
+      <p class="st-fine">Stuck at any step? Send your Seas ID on WhatsApp and the team will look at the account with you.</p>
+    </div>
+    <div class="st-split-art">
+      <ol class="st-guide">
+        <li><span>1</span><div><b>Create your access ID</b><p>Name, email, password — one form on the sign-in page.</p></div></li>
+        <li><span>2</span><div><b>Get approved</b><p>The team checks the request, usually the same day.</p></div></li>
+        <li><span>3</span><div><b>Sign in once</b><p>The same sign-in opens the AI app. Nothing else to remember.</p></div></li>
+        <li><span>4</span><div><b>Download or stay online</b><p>Windows, macOS or Linux copy above — or just keep the browser tab.</p></div></li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<!-- ───────────────────────────── CONTACT ───────────────────────────── -->
+<section class="st-sec" id="contact">
+  <div class="st-wrap">
+    <p class="st-eyebrow">Contact</p>
+    <h2 class="st-h2">Real people, on WhatsApp.</h2>
+    <p class="st-p">Support runs 10:00 – 19:00 PKT, Monday to Saturday.</p>
+    <div class="st-contact">
+      <a class="st-contact-card" href="https://wa.me/923126417088" target="_blank" rel="noopener">
+        <span class="st-contact-k">WhatsApp</span>
+        <b>0312-6417088</b>
+        <em>Fastest — send a message</em>
+      </a>
+      <a class="st-contact-card" href="tel:+923208450372">
+        <span class="st-contact-k">Call</span>
+        <b>0320-8450372</b>
+        <em>Support hours only</em>
+      </a>
+      <a class="st-contact-card" href="mailto:infobukharibrothertechsolution@gmail.com">
+        <span class="st-contact-k">Email</span>
+        <b>infobukharibrothertechsolution@gmail.com</b>
+        <em>Your Seas ID helps us find you</em>
+      </a>
+      <a class="st-contact-card" href="https://bukharibrotherstechsolutions.com/" target="_blank" rel="noopener">
+        <span class="st-contact-k">Company</span>
+        <b>bukharibrotherstechsolutions.com</b>
+        <em>Bukhari Brothers Tech Solutions · Pakistan</em>
+      </a>
+    </div>
+
+    <form class="st-quote" id="quoteForm" novalidate>
+      <p class="st-quote-h">Get a quote</p>
+      <p class="st-quote-sub">Website, app, POS/ERP ya AI automation — requirement likh dein, team ek working day mein rabta karegi.</p>
+      <div class="st-quote-row">
+        <input name="name" placeholder="Your name *" required />
+        <input name="email" type="email" placeholder="Email" />
+        <input name="phone" placeholder="WhatsApp number" />
+      </div>
+      <div class="st-quote-row">
+        <select name="service">
+          <option>Seas AI plan</option>
+          <option>Website</option>
+          <option>Mobile app</option>
+          <option>POS / ERP / CRM</option>
+          <option>AI automation</option>
+          <option>Other</option>
+        </select>
+        <input name="budget" placeholder="Budget (optional)" />
+        <input name="company" placeholder="Company (optional)" />
+      </div>
+      <textarea name="message" rows="3" placeholder="What do you need? *" required></textarea>
+      <button class="st-btn st-btn-light" type="submit">Send request</button>
+      <p class="st-fine" id="quoteNote"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ───────────────────────────── FINAL CTA ───────────────────────────── -->
+<section class="st-final">
+  <div class="st-wrap st-center">
+    <h2 class="st-h2">Your world<br>is waiting.</h2>
+    <p class="st-p st-center-p">Download free, then pick a plan after approval. Nothing is charged today.</p>
+    <div class="st-hero-cta st-hero-cta-center">
+      <a class="st-btn st-btn-light" href="#download">Download</a>
+      <a class="st-btn st-btn-ghost" href="#plans">View pricing</a>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<!-- ───────────────────────────── FOOTER ───────────────────────────── -->
+<footer class="st-foot">
+  <div class="st-wrap st-foot-grid">
+    <div>
+      <a class="st-brand" href="/"><span class="st-brand-dot"></span><b>SEAS AI</b></a>
+      <p class="st-foot-p">An AI presence that lives inside your PC. It listens, talks back, remembers you, and turns your desktop into the kind of interface you have only seen in movies.</p>
+      <p class="st-foot-p">Bukhari Brothers Tech Solutions<br>Pakistan · WhatsApp support 10:00 – 19:00 PKT</p>
+    </div>
+    <div>
+      <p class="st-foot-h">Product</p>
+      <a href="#inside">Inside Seas</a>
+      <a href="#plans">Pricing</a>
+      <a href="#download">Download</a>
+      <a href="#blog">Blog</a>
+      <a href="#guide">Guide</a>
+    </div>
+    <div>
+      <p class="st-foot-h">Account</p>
+      <a href="/access">Create an ID</a>
+      <a href="/access?mode=signin">Sign in</a>
+      <a href="/dashboard">My dashboard</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <div>
+      <p class="st-foot-h">Support</p>
+      <a href="https://wa.me/923126417088" target="_blank" rel="noopener">WhatsApp · 0312-6417088</a>
+      <a href="tel:03208450372">Call · 0320-8450372</a>
+      <a href="mailto:infobukharibrothertechsolution@gmail.com">infobukharibrothertechsolution@gmail.com</a>
+      <a href="https://bukharibrotherstechsolutions.com/" target="_blank" rel="noopener">bukharibrotherstechsolutions.com</a>
+    </div>
+  </div>
+  <div class="st-wrap st-foot-bot">
+    <span>© <span id="year">2026</span> Bukhari Brothers Tech Solutions. All rights reserved.</span>
+    <span>Crafted for Windows 10 &amp; 11 · works in every modern browser</span>
+  </div>
+</footer>
+
+<script src="/assets/i18n.js"></script>
+<script src="/assets/portal.js"></script>
+</body>
+</html>

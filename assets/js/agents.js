@@ -1,8 +1,12 @@
 /* ══════════════════════════════════════════════
    agents.js — Agent Town
-   A local, on-device multi-agent simulation:
-   agents walk the grid, accept a task, work and report.
+   A multi-agent workspace: four seats with their own
+   role, a shared task, and real thinking behind them.
+   Each seat answers with the brain when one is bound,
+   and falls back to its own local reasoning when not.
    ══════════════════════════════════════════════ */
+
+import { respond } from './brain.js?v=7';
 
 const PIXELS = [
   '..####..',
@@ -37,7 +41,7 @@ function sprite(color) {
 const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 
-/* ── local "work" generators, one per role ── */
+/* ── local reasoning, one per role (also the fallback) ── */
 const WORK = {
   Researcher: (task) => {
     const angle = pick([
@@ -82,6 +86,17 @@ function trim(t) {
   return s.length > 34 ? `${s.slice(0, 34)}…` : s;
 }
 
+const ROLE_BRIEF = {
+  Researcher:
+    'You gather what matters: the two or three facts that decide the task, the source to verify, and the angle nobody has checked. Two sentences, no lists.',
+  Builder:
+    'You make the first working version: the smallest concrete next step, what to build first, and what to leave out. Two sentences, no lists.',
+  Analyst:
+    'You read the shape of the problem: where the cost really sits, what overlaps, what the first 20% buys. Two sentences, no lists.',
+  Critic:
+    'You find the weak point: the untested assumption, the missing success measure, the symptom being mistaken for the cause. Two sentences, no lists.',
+};
+
 export const ROSTER = [
   { name: 'HERMES-1', role: 'Researcher', color: '#35f0ff' },
   { name: 'HERMES-2', role: 'Builder', color: '#7c5cff' },
@@ -97,6 +112,7 @@ export class AgentTown {
     this.deployed = false;
     this.turn = 0;
     this.busy = false;
+    this.queue = [];
     this.walkTimer = null;
   }
 
@@ -122,18 +138,12 @@ export class AgentTown {
       el.appendChild(tag);
 
       const x = 14 + i * 23;
+      const y = 45 + (i % 2 ? -14 : 16);
       el.style.left = `${x}%`;
-      el.style.top = `${45 + (i % 2 ? -14 : 16)}%`;
+      el.style.top = `${y}%`;
       this.stage.appendChild(el);
 
-      this.agents.push({
-        ...spec,
-        el,
-        bubble,
-        x,
-        y: 45 + (i % 2 ? -14 : 16),
-        status: 'idle',
-      });
+      this.agents.push({ ...spec, el, bubble, x, y, status: 'idle', memory: [] });
     });
 
     this.log('Agent Town online', '4 local seats ready. Assign a task.');
@@ -167,44 +177,111 @@ export class AgentTown {
     agent._bubbleTimer = setTimeout(() => agent.el.classList.remove('has-bubble'), keep);
   }
 
-  async assign(task) {
-    const clean = String(task || '').trim();
-    if (!clean) return;
-    if (!this.deployed) this.deploy();
-    if (this.busy) {
-      this.log('Queued', trim(clean));
-      return;
+  /* ── one seat thinks about the task ── */
+  async think(agent, task, context = '') {
+    const prompt = [
+      `You are ${agent.name}, the ${agent.role} seat in Seas AI's Agent Town.`,
+      ROLE_BRIEF[agent.role] || '',
+      context ? `What the other seats already reported:\n${context}` : '',
+      agent.memory.length ? `What you already established:\n${agent.memory.slice(-3).join('\n')}` : '',
+      `The manager's task: "${String(task).replace(/\s+/g, ' ').trim()}"`,
+      'Answer as this seat, in first person, two sentences at most. No markdown, no lists, no preamble.',
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    try {
+      const result = await respond(prompt, { history: [] });
+      const reply = String(result?.reply || '').trim();
+      if (reply && reply.length > 8) return reply;
+    } catch {
+      /* no brain bound: the seat still answers from its own rules */
     }
-    this.busy = true;
+    return (WORK[agent.role] || WORK.Analyst)(task);
+  }
 
-    const agent = this.agents[this.turn % this.agents.length];
-    this.turn += 1;
-
+  async work(agent, task, context = '') {
     agent.status = 'working';
     agent.el.classList.add('is-working');
     agent.el.style.left = `${Math.round(rand(30, 68))}%`;
     agent.el.style.top = `${Math.round(rand(34, 66))}%`;
-
-    this.log(agent.name, `started — ${trim(clean)}`);
     this.say(agent, 'Working…', 2400);
 
-    await wait(1100 + Math.random() * 900);
+    await wait(520 + Math.random() * 420);
 
-    const output = (WORK[agent.role] || WORK.Analyst)(clean);
+    const output = await this.think(agent, task, context);
+    agent.memory.push(output);
+    if (agent.memory.length > 6) agent.memory.shift();
     this.say(agent, output, 7000);
     this.log(agent.name, output);
 
     agent.status = 'idle';
     agent.el.classList.remove('is-working');
+    return output;
+  }
+
+  /* ── assign one task to the next free seat ── */
+  async assign(task, { context = '' } = {}) {
+    const clean = String(task || '').trim();
+    if (!clean) return null;
+    if (!this.deployed) this.deploy();
+    if (this.busy) {
+      this.queue.push(clean);
+      this.log('Queued', trim(clean));
+      return null;
+    }
+    this.busy = true;
+
+    const agent = this.agents[this.turn % this.agents.length];
+    this.turn += 1;
+    this.log(agent.name, `started — ${trim(clean)}`);
+
+    const output = await this.work(agent, clean, context);
 
     this.busy = false;
-    return { agent: agent.name, output };
+    if (this.queue.length) {
+      const next = this.queue.shift();
+      this.assign(next);
+    }
+    return { agent: agent.name, role: agent.role, output };
+  }
+
+  /* ── the whole team, each seat building on the last ── */
+  async assignTeam(task) {
+    const clean = String(task || '').trim();
+    if (!clean) return null;
+    if (!this.deployed) this.deploy();
+    if (this.busy) {
+      this.queue.push(clean);
+      this.log('Queued', trim(clean));
+      return null;
+    }
+    this.busy = true;
+    this.log('TEAM', `briefed on — ${trim(clean)}`);
+
+    const reports = [];
+    let context = '';
+    for (const agent of this.agents) {
+      const output = await this.work(agent, clean, context);
+      reports.push({ agent: agent.name, role: agent.role, output });
+      context += `${agent.name} (${agent.role}): ${output}\n`;
+    }
+
+    const summary = reports.map((r) => `${r.role}: ${r.output}`).join(' ');
+    this.log('TEAM', `done — ${reports.length} seats reported`);
+    this.busy = false;
+    if (this.queue.length) {
+      const next = this.queue.shift();
+      this.assignTeam(next);
+    }
+    return { reports, summary };
   }
 
   stop() {
     clearInterval(this.walkTimer);
     this.deployed = false;
     this.agents = [];
+    this.queue = [];
     this.stage.innerHTML = '';
   }
 }

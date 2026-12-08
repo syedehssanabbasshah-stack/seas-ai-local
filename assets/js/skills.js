@@ -5,8 +5,11 @@
 
 import { addMemory, searchMemories, listMemories, wipeMemories } from './memory.js';
 import { state } from './state.js';
+import { isDesktop, pcRun, pcNews } from './desktop.js';
+import { cloud } from './cloud.js?v=5';
+import { mindReply } from './mind.js?v=2';
 
-const TODO_KEY = 'stonic.todos.v1';
+const TODO_KEY = 'seas.todos.v1';
 
 /* ───────────── site directory ───────────── */
 const SITES = {
@@ -133,6 +136,41 @@ async function batteryLine() {
 
 /* ═══════════════════ SKILLS ═══════════════════ */
 
+/* ───────────── desktop gateway ───────────── */
+
+const DESKTOP_APPS = new Set([
+  'notepad', 'calculator', 'calc', 'paint', 'chrome', 'edge', 'firefox', 'explorer', 'files',
+  'file explorer', 'vscode', 'code', 'word', 'excel', 'powerpoint', 'spotify', 'whatsapp',
+  'telegram', 'discord', 'vlc', 'cmd', 'terminal', 'settings', 'task manager', 'camera',
+  'snipping tool', 'clock', 'store', 'control',
+]);
+
+const desktopOnly = () => ({
+  reply: 'That needs the Seas AI PC app — this build is running in a browser, where the operating system is out of reach.',
+});
+
+async function useDesktop(tool, args, format) {
+  if (!isDesktop()) return desktopOnly();
+  const result = await pcRun(tool, args);
+  return format(result);
+}
+
+/* One readable report of the offline pack (local-ai/), shared by the cards. */
+function packReport(r) {
+  if (!r) return 'The local pack could not be read on this machine.';
+  const lines = [`Local pack — ${r.dir}`];
+  lines.push(
+    r.model
+      ? `Brain: ${r.model.name} (${r.model.gb} GB) — ${r.running ? `running on port ${r.port}` : 'installed, not started'}`
+      : 'Brain: not downloaded'
+  );
+  lines.push(r.engine ? 'Runtime: llama.cpp ready' : 'Runtime: llama-server missing');
+  lines.push(`Voice: ${r.voice ? `Piper — ${(r.voices || []).join(', ') || 'no voice files'}` : 'missing'}`);
+  if (!r.ready) lines.push('Install it once: npm run local:setup (about 2.1 GB)');
+  else if (!r.running) lines.push('Say "start local brain" to load the model.');
+  return lines.join('\n');
+}
+
 export const SKILLS = [
   {
     id: 'greet',
@@ -150,7 +188,7 @@ export const SKILLS = [
     re: /\b(who are you|what are you|tum (kon|kaun) ho|kaun ho|your name|tumhara naam)\b/i,
     run: () => ({
       reply:
-        'I am Stonic — a local-first desktop intelligence: a character with a voice, a memory of you, and a small skill matrix. I run in this browser window; my memory never leaves this device.',
+        'I am Seas AI — a local-first desktop intelligence: a character with a voice, a memory of you, and a small skill matrix. I run in this browser window; my memory never leaves this device.',
     }),
   },
   {
@@ -160,7 +198,7 @@ export const SKILLS = [
     re: /\b(what can you do|capabilit|help me|kya kar sakt|features)\b/i,
     run: () => ({
       reply:
-        'I can open sites and play music, run web searches, do quick maths, set timers, keep notes and to-dos, remember things about you, report on your device, and talk it all through out loud. Open the SKILLS module to see the full matrix.',
+        'Main aap ki PC chalata hoon aur aap ki aawaz se baat karta hoon: apps aur files kholna, screenshot lena aur screen dekhna (vision), volume aur media keys, WhatsApp message draft, type karna, windows arrange karna, lock/shutdown, web research, news, images, aur YouTube — jo yahan app ke andar hi chalti hai (Seas Watch: transcript, timestamp notes, deep analysis). PC app mein system scan, file search aur recycle bhi chalta hai. Poore list ke liye SKILLS module kholein.',
     }),
   },
   {
@@ -184,6 +222,12 @@ export const SKILLS = [
     re: /\b(play|bajao|chalao|sunao)\s+(?:some\s+|me\s+)?(.{2,80})$/i,
     run: (m) => {
       const q = m[2].replace(/\b(on youtube|music|song|please)\b/gi, '').trim() || m[2];
+      // Stonic-style: the video plays inside Seas Watch, not in a browser tab.
+      if (window.seasWatch?.search) {
+        window.seasWatch.open();
+        window.seasWatch.search(q);
+        return { reply: `“${q}” Seas Watch mein khul raha hai — yahin play hoga, alag tab ki zaroorat nahi.` };
+      }
       const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
       openUrl(url);
       return { reply: `Queuing ${q} on YouTube. The tab is open — press play and I will stay quiet.`, url };
@@ -194,9 +238,35 @@ export const SKILLS = [
     name: 'LAUNCHER',
     desc: 'Open a site or app',
     re: /^(?:open|launch|khol(?:o|do)?)\s+(.+)$/i,
-    run: (m) => {
+    run: async (m) => {
       const target = m[1].trim();
       if (/^(my )?(todos?|tasks?|list|memory|memories|chat|settings)$/i.test(target)) return null;
+      const key = target.toLowerCase().replace(/\s+/g, ' ').trim();
+      if (isDesktop()) {
+        const folderMap = {
+          files: '~/Documents',
+          folder: '~/Documents',
+          documents: '~/Documents',
+          downloads: '~/Downloads',
+          desktop: '~/Desktop',
+          pictures: '~/Pictures',
+          music: '~/Music',
+          videos: '~/Videos',
+        };
+        const folder = folderMap[key] || folderMap[key.replace(/^my /, '')];
+        try {
+          if (DESKTOP_APPS.has(key) || /\.(exe|lnk)$/i.test(key)) {
+            const result = await pcRun('open_app', { name: key });
+            return { reply: `Opening ${result.app}.` };
+          }
+          if (folder) {
+            await pcRun('open_path', { path: folder });
+            return { reply: `Opened your ${key.replace(/^my /, '')} folder.` };
+          }
+        } catch (err) {
+          return { reply: `The desktop refused that: ${err?.message || err}` };
+        }
+      }
       const site = findSite(target);
       if (site) {
         openUrl(site.url);
@@ -205,7 +275,7 @@ export const SKILLS = [
       if (/^(my )?(files|documents|folder|desktop|downloads)$/i.test(target)) {
         return {
           reply:
-            'A browser cannot reach your file system — that needs the desktop build of Stonic. I can open a site or search for it instead.',
+            'A browser cannot reach your file system — that needs the desktop build of Seas AI. I can open a site or search for it instead.',
         };
       }
       const url = `https://www.google.com/search?q=${encodeURIComponent(target)}`;
@@ -217,11 +287,65 @@ export const SKILLS = [
     },
   },
   {
+    id: 'seas-watch',
+    name: 'SEAS WATCH',
+    desc: 'Play a video inside the app',
+    re: /^(?:seas watch|watch)\s+(.+)$/i,
+    run: (m) => {
+      const query = m[1].trim();
+      if (window.seasWatch?.search) {
+        window.seasWatch.open();
+        window.seasWatch.search(query);
+        return { reply: `Opening Seas Watch — finding “${query}”.` };
+      }
+      return {
+        reply: `Seas Watch is not loaded in this build, so here are the YouTube results for “${query}”.`,
+        url: `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`,
+      };
+    },
+  },
+  {
+    id: 'watch_video',
+    name: 'WATCH VIDEO',
+    desc: 'Watch a video link deeply',
+    re: /(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?[^\s]*v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i,
+    run: (m) => {
+      const id = m[1];
+      // The player goes straight into the chat, the way Stonic plays a video.
+      return {
+        reply: 'Video yahan chat mein chal rahi hai — player se play/pause karein. Poori transcript, timestamp notes aur deep analysis ke liye player ke neeche SEAS WATCH dabaein.',
+        video: id,
+      };
+    },
+  },
+  {
+    id: 'reel',
+    name: 'SOCIAL REEL',
+    desc: 'Open a Facebook/Instagram reel',
+    re: /(?:https?:\/\/)?(?:www\.|m\.)?(?:facebook\.com\/reel\/|instagram\.com\/(?:reel|p)\/)([\w-]+)/i,
+    run: (m) => {
+      const url = /facebook/i.test(m[0])
+        ? `https://www.facebook.com/reel/${m[1]}`
+        : `https://www.instagram.com/reel/${m[1]}/`;
+      openUrl(url);
+      return {
+        reply:
+          'Facebook/Instagram reel in-app embed allow nahi karti, is liye link tab mein khol diya. Us reel ka caption ya transcript paste kar dein to main usko samjha kar notes bana doonga.',
+        url,
+      };
+    },
+  },
+  {
     id: 'youtube',
     name: 'YOUTUBE',
     desc: 'Search videos',
     re: /^(?:youtube|yt)\s+(.+)$/i,
     run: (m) => {
+      if (window.seasWatch?.search) {
+        window.seasWatch.open();
+        window.seasWatch.search(m[1].trim());
+        return { reply: `Seas Watch is finding “${m[1].trim()}”.` };
+      }
       const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(m[1])}`;
       openUrl(url);
       return { reply: `YouTube results for “${m[1]}” are up.`, url };
@@ -232,10 +356,29 @@ export const SKILLS = [
     name: 'WEB SEARCH',
     desc: 'Look something up',
     re: /^(?:search|google|look up|find|dhundo|khojo)\s+(?:for\s+)?(.{2,120})$/i,
-    run: (m) => {
-      const url = `https://www.google.com/search?q=${encodeURIComponent(m[1])}`;
+    run: async (m) => {
+      const target = m[1].trim();
+      if (isDesktop() && /\b(file|files|folder|document|documents|pdf|docx?|xlsx?|txt|desktop|downloads|pictures)\b/i.test(target)) {
+        const words = target
+          .replace(/\b(find|search|for|my|the|file|files|folder|document|documents|in|inside)\b/gi, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        try {
+          const found = await pcRun('find_files', { query: words || target });
+          if (found.paths.length) {
+            const lines = found.paths.slice(0, 8).map((item) => `• ${item}`).join('\n');
+            return { reply: `Found ${found.paths.length} match${found.paths.length === 1 ? '' : 'es'}:\n${lines}` };
+          }
+          const docs = await pcRun('doc_search', { query: words || target });
+          if (docs.excerpt) return { reply: `Nothing by name, but these files mention it:\n${docs.excerpt.slice(0, 700)}` };
+          return { reply: `I found nothing on this device for “${words || target}”.` };
+        } catch (err) {
+          return { reply: `File search failed: ${err?.message || err}` };
+        }
+      }
+      const url = `https://www.google.com/search?q=${encodeURIComponent(target)}`;
       openUrl(url);
-      return { reply: `Searching the web for “${m[1]}”.`, url };
+      return { reply: `Searching the web for “${target}”.`, url };
     },
   },
   {
@@ -247,6 +390,29 @@ export const SKILLS = [
       const value = safeCalc(m[1].replace(/\^/g, '**'));
       if (value === null) return null;
       return { reply: `${m[1].trim()} = ${value}` };
+    },
+  },
+  {
+    id: 'schedule',
+    name: 'REMINDER',
+    desc: 'Remind me at a time',
+    re: /\b(?:remind me|alert me|yaad dilana|reminder)\b[^\n]*?\b(?:at|on)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b(.*)$/i,
+    run: (m, _t, ctx) => {
+      let h = parseInt(m[1], 10);
+      const mins = m[2] ? parseInt(m[2], 10) : 0;
+      const ap = (m[3] || '').toLowerCase();
+      if (ap === 'pm' && h < 12) h += 12;
+      if (ap === 'am' && h === 12) h = 0;
+      const tail = (m[4] || '').trim().replace(/^[,.:\s]+/, '');
+      if (h > 23 || mins > 59) return { reply: 'That time does not exist — give me something like “remind me at 5:30 pm”.' };
+      const when = new Date();
+      when.setHours(h, mins, 0, 0);
+      if (/\btomorrow\b/i.test(m[0]) || when.getTime() <= Date.now()) when.setDate(when.getDate() + 1);
+      const ms = when.getTime() - Date.now();
+      if (ms <= 0 || ms > 1000 * 60 * 60 * 48) return { reply: 'Give me a time in the next two days, like “remind me at 5:30 pm”.' };
+      const at = when.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      ctx?.timer?.(ms, tail || 'your reminder');
+      return { reply: `Noted. I will bring it up at ${at}${tail ? ` — ${tail}` : ''}.` };
     },
   },
   {
@@ -328,6 +494,19 @@ export const SKILLS = [
     desc: 'Scan this device',
     re: /\b(system (scan|status|info)|how is my (pc|computer|laptop|device)|check (my )?(ram|cpu|battery)|device info)\b/i,
     run: async () => {
+      if (isDesktop()) {
+        try {
+          const info = await pcRun('system_info');
+          return {
+            reply:
+              `Scan complete.\n• System: ${info.os} (${info.arch})\n• CPU: ${info.cpu_model} · ${info.cpus} threads\n` +
+              `• Memory: ${info.ram_used_percent}% used of ${info.ram_total_gb} GB\n` +
+              (info.disk_free_gb != null ? `• Disk free: ${info.disk_free_gb} GB\n` : '') +
+              `• Uptime: ${info.uptime_hours} h · user ${info.user}\n` +
+              `• Engine: ${state.apiKey ? state.model : 'local core'}`,
+          };
+        } catch { /* fall through to the browser report */ }
+      }
       const cores = navigator.hardwareConcurrency || 'unknown';
       const ram = navigator.deviceMemory ? `${navigator.deviceMemory} GB` : 'not reported';
       const net = navigator.onLine ? 'online' : 'offline';
@@ -339,6 +518,291 @@ export const SKILLS = [
           `• Network: ${net}${bat ? `\n• Battery: ${bat}` : ''}\n` +
           `• Engine: ${state.apiKey ? state.model : 'local core'}`,
       };
+    },
+  },
+  {
+    id: 'research',
+    name: 'RESEARCH',
+    desc: 'Search the web and read it',
+    re: /^(?:research|web research|look up online|read about|search (?:the )?(?:web|internet) (?:for )?)\s*(.{2,160})$/i,
+    run: async (m) => {
+      if (cloud.ready) {
+        try {
+          const res = await cloud.search(m[1]);
+          const hits = (res?.hits || res?.results || []).slice(0, 4);
+          if (hits.length) {
+            const lines = hits
+              .map((hit, i) => `${i + 1}. ${hit.title || hit.name || hit.url} — ${String(hit.snippet || hit.description || '').slice(0, 160)} (${hit.url || ''})`)
+              .join('\n');
+            return { reply: `Research on “${m[1]}”:\n${lines}`, url: hits[0].url };
+          }
+        } catch {
+          /* worker search unavailable: fall through to the desktop research tool */
+        }
+      }
+      if (!isDesktop()) return null;
+      const result = await pcRun('research', { query: m[1] });
+      if (!result.hits.length) return null;
+      const lines = result.hits
+        .slice(0, 4)
+        .map((hit, i) => `${i + 1}. ${hit.title} — ${hit.snippet.slice(0, 160)} (${hit.url})`)
+        .join('\n');
+      const page = result.page ? `\n\nFrom the top result: ${result.page.slice(0, 500)}` : '';
+      return { reply: `Research on “${result.query}”:\n${lines}${page}`, url: result.hits[0].url };
+    },
+  },
+  {
+    id: 'screenshot',
+    name: 'SCREENSHOT',
+    desc: 'Capture this screen',
+    re: /\b(take (?:a )?screenshot|screenshot|capture (?:the )?screen|screen ?shot|snap (?:the )?screen)\b/i,
+    run: () =>
+      useDesktop('screenshot', {}, (shot) => ({
+        reply: 'Screenshot captured from your screen — it is in the transcript and no file was left behind.',
+        image: shot.image,
+        mime: shot.mime || 'image/jpeg',
+      })),
+  },
+  {
+    id: 'vision',
+    name: 'VISION',
+    desc: 'Look at this screen',
+    re: /\b(what(?:'s| is| is on) (?:on )?my screen|read (?:my|the) screen|screen dekho|screen (?:dekh|parho)|analy[sz]e (?:my|the) screen|what am i looking at|look at my screen|meri screen)\b/i,
+    run: async () => {
+      if (!isDesktop()) {
+        return {
+          reply:
+            'Screen dekhna PC app ka kaam hai — browser build aap ki screen tak nahi pahunch sakta. Seas AI PC app mein yeh seedha chalta hai.',
+        };
+      }
+      let shot;
+      try {
+        shot = await pcRun('screenshot', {});
+      } catch (err) {
+        return { reply: `Screen capture failed: ${err?.message || err}` };
+      }
+      const base = String(shot?.image || '');
+      if (!base) return { reply: 'Screen capture khali aayi — dobara bolein.' };
+      const mime = shot.mime || 'image/jpeg';
+      try {
+        const text = await cloud.see(base, '', mime);
+        return {
+          reply: text || 'Screen dekh li, par model ne kuch nahi bataya.',
+          image: base,
+          mime,
+        };
+      } catch (err) {
+        return {
+          reply: `Screen mil gayi, par vision model ne jawab nahi diya: ${err?.message || err}`,
+          image: base,
+          mime,
+        };
+      }
+    },
+  },
+  {
+    id: 'volume',
+    name: 'SOUND',
+    desc: 'Set the volume',
+    re: /^(?:set )?(?:the )?(?:volume|sound|awaaz)(?: (?:to|at))?\s*(\d{1,3})%?$|\bvolume (up|down)\b|\b(mute|unmute)\b|\bawaaz (?:kam|zyada|tez|dheemi)\b/i,
+    run: (m, text) => {
+      const t = text.toLowerCase();
+      if (/unmute|awaaz (zyada|tez)/.test(t)) return useDesktop('media', { action: 'mute' }, () => ({ reply: 'Sound is back on.' }));
+      if (/\bmute\b/.test(t)) return useDesktop('media', { action: 'mute' }, () => ({ reply: 'Muted.' }));
+      if (/volume up|awaaz zyada|awaaz tez/.test(t)) {
+        return useDesktop('media', { action: 'volume_up', amount: 6 }, () => ({ reply: 'Volume up.' }));
+      }
+      if (/volume down|awaaz kam|awaaz dheemi/.test(t)) {
+        return useDesktop('media', { action: 'volume_down', amount: 6 }, () => ({ reply: 'Volume down.' }));
+      }
+      const level = Number(m[1]);
+      if (!Number.isFinite(level)) return null;
+      return useDesktop('set_volume', { level }, (result) => ({ reply: `Volume set to about ${result.level}%.` }));
+    },
+  },
+  {
+    id: 'media-keys',
+    name: 'PLAYBACK',
+    desc: 'Pause or skip the track',
+    re: /^(?:pause|resume|toggle (?:play|playback))(?: (?:the )?(?:music|song|video|playback))?$|^(?:next|previous|skip)(?: (?:track|song|video))?$/i,
+    run: (m, text) => {
+      const t = text.toLowerCase();
+      const action = /next|skip/.test(t) ? 'next' : /previous|prev/.test(t) ? 'previous' : 'play_pause';
+      return useDesktop('media', { action }, () => ({
+        reply: action === 'play_pause' ? 'Toggled playback.' : action === 'next' ? 'Skipped forward.' : 'Went back a track.',
+      }));
+    },
+  },
+  {
+    id: 'lock',
+    name: 'SECURITY',
+    desc: 'Lock the screen',
+    re: /\block (?:the |my )?(?:pc|computer|screen|windows|machine)\b|\block it\b/i,
+    run: () => useDesktop('lock_screen', {}, () => ({ reply: 'Screen locked.' })),
+  },
+  {
+    id: 'power',
+    name: 'POWER',
+    desc: 'Shut down, restart or sleep',
+    re: /^(?:please )?(?:shut ?down|restart|reboot|hibernate|sleep|log ?off|sign ?out|cancel (?:the )?shutdown|turn off (?:the )?(?:monitors?|screen|display))\b/i,
+    run: (m, text) => {
+      const t = text.toLowerCase();
+      const action = /cancel/.test(t)
+        ? 'cancel'
+        : /restart|reboot/.test(t)
+          ? 'restart'
+          : /hibernate/.test(t)
+            ? 'hibernate'
+            : /log ?off|sign ?out/.test(t)
+              ? 'logoff'
+              : /sleep/.test(t)
+                ? 'sleep'
+                : /monitor|screen|display/.test(t)
+                  ? 'monitors_off'
+                  : 'shutdown';
+      const replies = {
+        cancel: 'Shutdown cancelled.',
+        restart: 'Restarting in 30 seconds. Say “cancel shutdown” to stop it.',
+        hibernate: 'Hibernating now.',
+        logoff: 'Logging out.',
+        sleep: 'Going to sleep now.',
+        monitors_off: 'Monitors off — move the mouse to wake them.',
+        shutdown: 'Shutting down in 30 seconds. Say “cancel shutdown” to stop it.',
+      };
+      return useDesktop('power', { action }, () => ({ reply: replies[action] }));
+    },
+  },
+  {
+    id: 'windows',
+    name: 'WINDOWS',
+    desc: 'Arrange the desktop',
+    re: /^(?:minimi[sz]e all|show desktop|switch window|close (?:this )?window|maximi[sz]e (?:this )?window|minimi[sz]e (?:this )?window|task view)$/i,
+    run: (m, text) => {
+      const t = text.toLowerCase();
+      const action = /minimi[sz]e all/.test(t)
+        ? 'minimize_all'
+        : /show desktop/.test(t)
+          ? 'show_desktop'
+          : /switch/.test(t)
+            ? 'switch_window'
+            : /close/.test(t)
+              ? 'close_window'
+              : /maximi/.test(t)
+                ? 'maximize'
+                : /minimi/.test(t)
+                  ? 'minimize'
+                  : 'task_view';
+      return useDesktop('window_control', { action }, () => ({ reply: `${action.replace(/_/g, ' ')} done.` }));
+    },
+  },
+  {
+    id: 'keys',
+    name: 'KEYBOARD',
+    desc: 'Copy, paste, save, undo',
+    re: /^(?:press )?(copy|paste|cut|undo|redo|select all|save|find|new tab|close tab|reopen tab|next tab|refresh page|fullscreen|enter|escape|page down|page up|print|zoom in|zoom out)$/i,
+    run: (m) => {
+      const key = m[1].toLowerCase().replace(/\s+/g, '_').replace('refresh_page', 'refresh');
+      return useDesktop('press_keys', { keys: key }, () => ({ reply: `${key.replace(/_/g, ' ')} sent to the active window.` }));
+    },
+  },
+  {
+    id: 'desktops',
+    name: 'WORKSPACES',
+    desc: 'Virtual desktops',
+    re: /^(?:new desktop|next desktop|previous desktop|switch desktop|close desktop)$/i,
+    run: (m, text) => {
+      const t = text.toLowerCase();
+      const action = /new/.test(t) ? 'new' : /close/.test(t) ? 'close' : /next|switch/.test(t) ? 'right' : 'left';
+      return useDesktop('virtual_desktop', { action }, () => ({
+        reply: action === 'left' ? 'Moved to the previous desktop.' : action === 'right' ? 'Moved to the next desktop.' : `${action} desktop done.`,
+      }));
+    },
+  },
+  {
+    id: 'popup',
+    name: 'ALERT',
+    desc: 'Show a Windows popup',
+    re: /^(?:show|display|pop up)\s+(?:a\s+)?(?:message|alert|popup|notification)\s*[:,-]?\s*(.{2,300})$/i,
+    run: (m) => useDesktop('message_box', { text: m[1] }, () => ({ reply: 'Message shown on your desktop.' })),
+  },
+  {
+    id: 'make-folder',
+    name: 'FILES',
+    desc: 'Create a folder',
+    re: /^(?:make|create|new)\s+(?:a\s+)?(?:folder|directory)\s+(?:called\s+|named\s+)?(.{1,80})$/i,
+    run: (m) => useDesktop('make_folder', { name: m[1] }, (result) => ({ reply: result.message })),
+  },
+  {
+    id: 'create-file',
+    name: 'FILES',
+    desc: 'Create a text file',
+    re: /^(?:make|create|new)\s+(?:a\s+)?(?:text\s+)?file\s+(?:called\s+|named\s+)?(.{1,80})$/i,
+    run: (m) => useDesktop('create_file', { name: m[1], where: 'desktop' }, (result) => ({ reply: result.message })),
+  },
+  {
+    id: 'type-text',
+    name: 'KEYBOARD',
+    desc: 'Type into the active app',
+    re: /^(?:type|write|likho)\s*(?:this)?\s*[:,-]?\s*["“]?(.{2,240}?)["”]?$/i,
+    run: (m) =>
+      useDesktop('type_text', { text: m[1].replace(/^["“]|["”]$/g, '') }, (result) => ({
+        reply: `Typed ${result.chars} characters into the active window.`,
+      })),
+  },
+  {
+    id: 'recycle',
+    name: 'FILES',
+    desc: 'Send a file to the Recycle Bin',
+    re: /^(?:delete|recycle|trash)\s+(?:the\s+)?(?:file\s+)?(.{2,120})$/i,
+    run: async (m) => {
+      if (!isDesktop()) return desktopOnly();
+      const found = await pcRun('find_files', { query: m[1] });
+      if (!found.paths.length) return { reply: `I could not find “${m[1]}” in your Desktop, Documents, Downloads or Seas_Files folders.` };
+      const exact = found.paths.find((item) => item.toLowerCase().endsWith(m[1].toLowerCase())) || found.paths[0];
+      const result = await pcRun('delete_file', { path: exact });
+      return { reply: `${result.message}${found.paths.length > 1 ? ` (${found.paths.length} matches, used the closest one)` : ''}` };
+    },
+  },
+  {
+    id: 'image',
+    name: 'IMAGE',
+    desc: 'Draw a picture from a prompt',
+    re: /^(?:draw|paint|generate (?:an? )?image(?: of)?|make (?:an? )?(?:image|picture|logo|poster) (?:of|for)?)\s*(.{2,200})$/i,
+    run: async (m) => {
+      const prompt = m[1].trim();
+      if (!cloud.ready) {
+        return {
+          reply: 'Image generation runs on the cloud worker. Publish the Pages build with a Workers AI binding and I can draw it here.',
+        };
+      }
+      try {
+        const img = await cloud.image(prompt);
+        return { reply: `Here is “${prompt.slice(0, 60)}”.`, image: img.data, mime: img.mime };
+      } catch (err) {
+        return { reply: `The image engine refused: ${err?.message || err}` };
+      }
+    },
+  },
+  {
+    id: 'news',
+    name: 'NEWS',
+    desc: "Today's headlines",
+    re: /\b(?:news|headlines|khabar(?:ein)?|akhbar)\b/i,
+    run: async () => {
+      if (cloud.ready) {
+        try {
+          const items = await cloud.news();
+          if (items.length) {
+            return { reply: `Right now:\n${items.slice(0, 6).map((t, i) => `${i + 1}. ${t}`).join('\n')}` };
+          }
+        } catch {
+          /* worker news unavailable: use the desktop feed */
+        }
+      }
+      if (!isDesktop()) return null;
+      const items = await pcNews(6);
+      if (!items.length) return null;
+      return { reply: `Right now:\n${items.map((item, i) => `${i + 1}. ${item.title}`).join('\n')}` };
     },
   },
   {
@@ -391,6 +855,73 @@ export const SKILLS = [
     },
   },
   {
+    id: 'briefing',
+    name: 'JARVIS BRIEF',
+    desc: 'Morning briefing',
+    re: /\b(?:brief me|morning briefing|daily briefing|aaj ka summary|status report|jarvis brief)\b/i,
+    run: (_m, _t, ctx) => mindReply('brief me', ctx),
+  },
+  {
+    id: 'focus',
+    name: 'JARVIS FOCUS',
+    desc: '25-minute deep work',
+    re: /\b(?:focus mode|deep work|do not disturb|quiet mode)\b/i,
+    run: (_m, _t, ctx) => mindReply('focus mode', ctx),
+  },
+  {
+    id: 'commands',
+    name: 'JARVIS OPS',
+    desc: 'List every command',
+    re: /^(?:jarvis[,:\s]+)?(?:commands?|command list|menu|what can you do locally)$/i,
+    run: () => mindReply('commands'),
+  },
+  {
+    id: 'diagnostics',
+    name: 'DIAGNOSTICS',
+    desc: 'Self test',
+    re: /\b(?:diagnostics?|self test|health check|scan yourself)\b/i,
+    run: () => mindReply('diagnostics'),
+  },
+  {
+    id: 'local-pack',
+    name: 'LOCAL PACK',
+    desc: 'Offline brain + voice',
+    re: /\b(?:local (?:ai )?pack|offline (?:brain|ai|model|pack)|local brain status|local pack status)\b/i,
+    run: () => useDesktop('local_pack_status', {}, (r) => ({ reply: packReport(r) })),
+  },
+  {
+    id: 'local-brain',
+    name: 'LOCAL BRAIN',
+    desc: 'Load the offline model',
+    re: /^(?:start|load|boot|launch|chalao|start karo)\s+(?:the\s+)?(?:local|offline)\s+(?:brain|ai|model|engine)$/i,
+    run: () =>
+      useDesktop('local_engine_start', {}, (r) => ({
+        reply: r.already
+          ? `The offline brain is already running on port ${r.port}.`
+          : `Loading ${r.model} on port ${r.port}. First load takes 10-60 seconds — after that I answer with no internet and no key.`,
+      })),
+  },
+  {
+    id: 'clipboard',
+    name: 'CLIPBOARD',
+    desc: 'Read or write the clipboard',
+    re: /^(?:copy|put)\s+["“]?([\s\S]{2,2000}?)["”]?\s+(?:to|into)\s+(?:the\s+)?clipboard$/i,
+    run: (m) =>
+      useDesktop('clipboard_write', { text: m[1].replace(/^["“]|["”]$/g, '') }, (result) => ({
+        reply: `Copied ${result.chars} characters to the clipboard.`,
+      })),
+  },
+  {
+    id: 'clipboard-read',
+    name: 'CLIPBOARD',
+    desc: 'What is on the clipboard',
+    re: /\b(?:read (?:my |the )?clipboard|what(?:'s| is) on (?:my |the )?clipboard|clipboard (?:dekho|parho))\b/i,
+    run: () =>
+      useDesktop('clipboard_read', {}, (result) => ({
+        reply: result.text ? `Clipboard:\n${result.text}` : 'The clipboard is empty.',
+      })),
+  },
+  {
     id: 'clear',
     name: 'CORE',
     desc: 'Reset the session',
@@ -415,7 +946,7 @@ export const SKILLS = [
     id: 'sleep',
     name: 'CORE',
     desc: 'Stand down',
-    re: /^(?:goodbye|bye|good night|sleep|band ho jao|shutdown)$/i,
+    re: /^(?:goodbye|bye|good night|band ho jao)$/i,
     run: () => ({ reply: 'Standing by. Say my name when you need me.', sleep: true }),
   },
 ];
@@ -431,7 +962,7 @@ export async function runSkill(text, ctx) {
       const out = await skill.run(m, t, ctx);
       if (out && out.reply) return { ...out, skill: skill.id };
     } catch (err) {
-      console.warn('[stonic] skill failed', skill.id, err);
+      console.warn('[seas] skill failed', skill.id, err);
     }
   }
   return null;

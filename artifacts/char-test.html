@@ -1,0 +1,24 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>avatar test</title>
+<style>
+  :root { --cyan:#2bd7f0; }
+  body { margin:0; background:#05080d; display:flex; flex-direction:column; gap:8px; padding:8px; font:12px/1.4 system-ui; color:#9fb6c4; }
+  figure { margin:0; background:#070b11; border:1px solid #16303d; border-radius:8px; padding:6px; }
+  canvas { display:block; width:400px; height:400px; }
+</style>
+</head>
+<body>
+<figure><canvas id="f"></canvas><figcaption>female / char</figcaption></figure>
+<figure><canvas id="m"></canvas><figcaption>male / char</figcaption></figure>
+<script type="module">
+import { Avatar } from '/assets/js/avatar.js';
+const f = new Avatar(document.getElementById('f'), { gender: 'female', look: 'char' });
+const m = new Avatar(document.getElementById('m'), { gender: 'male', look: 'char' });
+f.setMode('idle'); m.setMode('idle');
+window.__av = { f, m };
+</script>
+</body>
+</html>

@@ -5,14 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <meta name="theme-color" content="#05070a" />
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-<title>Stonic AI — Desktop Intelligence</title>
+<title>Seas AI — Desktop Intelligence</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link
   href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
   rel="stylesheet"
 />
-<link rel="stylesheet" href="assets/css/style.css?v=12" />
+<link rel="stylesheet" href="assets/css/style.css?v=20" />
+<link rel="stylesheet" href="assets/css/watch.css?v=2" />
 </head>
 <body>
 
@@ -24,19 +25,19 @@
     <div class="tb-left">
       <div class="brand">
         <i class="brand-mark" aria-hidden="true"></i>
-        <b>Stonic AI</b>
-        <span class="ver">v3.1.22</span>
+        <b>Seas AI</b>
+        <span class="ver" id="verLabel">v3.3.1</span>
       </div>
       <nav class="tb-menu" aria-label="Application menu">
-        <button type="button">
+        <button type="button" id="feedbackBtn">
           <svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H7l-4 3v-6.7A8 8 0 0 1 11 4h2a8 8 0 0 1 8 8Z"/></svg>
           Feedback
         </button>
-        <button type="button">
+        <button type="button" id="billingBtn">
           <svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/></svg>
           Manage Billing
         </button>
-        <button type="button">
+        <button type="button" id="supportBtn">
           <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.6"/><path d="m5.6 5.6 3.9 3.9m5 5 3.9 3.9m0-12.8-3.9 3.9m-5 5-3.9 3.9"/></svg>
           Support
         </button>
@@ -56,7 +57,7 @@
         <span>Awerness</span>
         <button type="button" class="switch is-on" id="awernessSwitch" aria-pressed="true" title="Wake word listening"><b></b><em></em></button>
       </div>
-      <div class="avatar">ST</div>
+      <div class="avatar" id="userAvatar" role="button" tabindex="0" title="Sign in with Google">ST</div>
       <div class="win-btns">
         <button type="button" title="Minimize" aria-label="Minimize"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
         <button type="button" title="Maximize" aria-label="Maximize"><svg viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="2"/></svg></button>
@@ -173,6 +174,15 @@
         <div class="orb-panel">
           <canvas id="orb"></canvas>
           <div class="orb-fade"></div>
+          <div class="looks" id="lookSeg" role="group" aria-label="Character look">
+            <button type="button" data-look="holo" class="is-active">HOLO</button>
+            <button type="button" data-look="char">CHARACTER</button>
+            <button type="button" data-look="dots">DOTS</button>
+          </div>
+          <div class="looks" id="avatarGender" role="group" aria-label="Character">
+            <button type="button" data-gender="female">FEMALE</button>
+            <button type="button" data-gender="male">MALE</button>
+          </div>
           <div class="channel" id="channel">
             <span class="ch-dots" aria-hidden="true"><i></i><i></i><i></i></span>
             <span id="caption">Opening the voice channel…</span>
@@ -191,11 +201,11 @@
           <div class="hub-right">
             <span class="ready">Ready</span>
             <div class="hub-tabs">
-              <button type="button" class="is-active">
+              <button type="button" class="is-active" data-hub-tab="visual">
                 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg>
                 Visual Hub
               </button>
-              <button type="button">
+              <button type="button" data-hub-tab="gesture">
                 <svg viewBox="0 0 24 24"><path d="M8 12V6a2 2 0 0 1 4 0v6m0 0V5a2 2 0 0 1 4 0v9m0-2a2 2 0 0 1 4 0v3a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6v-3a2 2 0 0 1 4 0"/></svg>
                 Gesture
               </button>
@@ -204,7 +214,7 @@
         </header>
 
         <div class="hub-body">
-          <div class="blueprint">
+          <div class="blueprint" id="hubBlueprint">
             <svg viewBox="0 0 340 240" fill="none" aria-hidden="true">
               <defs>
                 <linearGradient id="bpFace" x1="0" y1="0" x2="0" y2="1">
@@ -281,9 +291,19 @@
             </svg>
           </div>
 
+          <div class="hub-gesture is-hidden" id="hubGesture">
+            <h2>Gesture controls</h2>
+            <p>This build has no camera pipeline, so hand tracking stays off. Everything the orb does is driven by voice, the microphone button and the shortcuts below.</p>
+            <ul class="hub-list">
+              <li><button type="button" data-prompt="Start listening and take my command"><i>01</i><span>Ctrl + M — start listening</span></button></li>
+              <li><button type="button" data-prompt="What can you do?"><i>02</i><span>Ctrl + K — command console</span></button></li>
+              <li><button type="button" data-prompt="Switch to the female voice"><i>03</i><span>HOLO · CHARACTER · DOTS — tap the orb pills</span></button></li>
+            </ul>
+          </div>
+
           <div class="hub-copy">
             <h2>What do you want to see?</h2>
-            <p>Ask out loud. Stonic draws it here as it explains.</p>
+            <p>Ask out loud. Seas draws it here as it explains.</p>
             <ol class="hub-list">
               <li><button type="button" data-prompt="Draw a SpaceX Starship blueprint"><i>01</i><span>Draw a SpaceX Starship blueprint</span></button></li>
               <li><button type="button" data-prompt="Show how a black hole bends light"><i>02</i><span>Show how a black hole bends light</span></button></li>
@@ -301,9 +321,16 @@
         <div class="tabs">
           <button type="button" class="tab is-active" data-tab="voice">VOICE</button>
           <button type="button" class="tab" data-tab="notes">NOTES</button>
+          <button type="button" class="tab" data-tab="history">HISTORY</button>
         </div>
         <div class="ph-actions">
-          <button type="button" title="New" aria-label="New">
+          <button type="button" id="watchBtn" title="Seas Watch — YouTube" aria-label="Seas Watch">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg>
+          </button>
+          <button type="button" id="markBtn" title="Mark LVII pack" aria-label="Mark LVII pack">
+            <svg viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
+          </button>
+          <button type="button" id="newChat" title="New session" aria-label="New session">
             <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
           </button>
           <button type="button" title="Collapse" aria-label="Collapse">
@@ -349,7 +376,7 @@
         <button type="button" class="composer-ic" id="micBtn" title="Speak">
           <svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
         </button>
-        <textarea id="input" rows="1" placeholder="Type to Stonic Voice…" autocomplete="off"></textarea>
+        <textarea id="input" rows="1" placeholder="Type to Seas Voice…" autocomplete="off"></textarea>
         <button type="button" class="composer-ic" title="Attach" aria-label="Attach">
           <svg viewBox="0 0 24 24"><path d="M20 11.5 12.4 19a4.6 4.6 0 0 1-6.5-6.5l7.8-7.8a3.1 3.1 0 1 1 4.4 4.4l-7.8 7.8a1.6 1.6 0 0 1-2.2-2.2l7-7"/></svg>
         </button>
@@ -390,11 +417,85 @@
           <form class="inline-form" id="taskForm">
             <input id="taskInput" placeholder="Assign a task to the town…" autocomplete="off" />
             <button type="submit">ASSIGN</button>
+            <button type="button" id="teamRun" title="Run the whole team">TEAM</button>
           </form>
           <ul class="town-log" id="townLog"></ul>
         </section>
 
         <section class="view" data-view="settings">
+          <h3 class="sub-head">CHARACTER</h3>
+          <p class="view-note">Who Seas is, and what it calls you. This changes the personality, the replies and the name on the orb.</p>
+          <div class="seg wrap" id="personaSeg">
+            <button type="button" data-persona="jarvis">JARVIS</button>
+            <button type="button" data-persona="assistant">ASSISTANT</button>
+            <button type="button" data-persona="mentor">MENTOR</button>
+            <button type="button" data-persona="friend">BEST FRIEND</button>
+            <button type="button" data-persona="listener">LISTENER</button>
+            <button type="button" data-persona="gf">GIRLFRIEND</button>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="assistantName">Assistant name</label>
+              <input id="assistantName" placeholder="Seas" maxlength="14" spellcheck="false" />
+            </div>
+            <div class="field">
+              <label for="userName">Call me</label>
+              <input id="userName" placeholder="Your name" maxlength="24" spellcheck="false" />
+            </div>
+          </div>
+
+          <div class="field-row">
+            <label class="switch-row">
+              <input type="checkbox" id="pauseMemory" />
+              <i></i><span>Pause remembering</span>
+            </label>
+          </div>
+
+          <h3 class="sub-head">EMOTIONAL TONE</h3>
+          <p class="view-note">Har character ke upar ek ehsaas — GF mode isay sab se zyada use karta hai.</p>
+          <div class="seg wrap" id="toneSeg">
+            <button type="button" data-tone="warm">WARM</button>
+            <button type="button" data-tone="romantic">ROMANTIC</button>
+            <button type="button" data-tone="playful">PLAYFUL</button>
+            <button type="button" data-tone="calm">CALM</button>
+            <button type="button" data-tone="honest">HONEST</button>
+          </div>
+
+          <h3 class="sub-head">AWARENESS</h3>
+          <p class="view-note">Awareness khud baat karta hai — waqt dekhta hai, mood padhta hai, aur chup ho jayein to halka sa poochta hai.</p>
+          <div class="field-row">
+            <label class="switch-row">
+              <input type="checkbox" id="awareGreet" checked />
+              <i></i><span>Greeting on start</span>
+            </label>
+            <label class="switch-row">
+              <input type="checkbox" id="awareIdle" checked />
+              <i></i><span>Idle check-in</span>
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="switch-row">
+              <input type="checkbox" id="awareFollow" checked />
+              <i></i><span>Follow up on open notes</span>
+            </label>
+            <label class="switch-row">
+              <input type="checkbox" id="awareWellness" checked />
+              <i></i><span>Water · food · sleep</span>
+            </label>
+          </div>
+          <div class="field-row">
+            <label class="switch-row">
+              <input type="checkbox" id="awareClock" checked />
+              <i></i><span>Time &amp; day awareness</span>
+            </label>
+            <div class="field">
+              <label for="awareIdleMin">Quiet minutes <b id="awareIdleVal">4</b></label>
+              <input type="range" id="awareIdleMin" min="1" max="20" step="1" value="4" />
+            </div>
+          </div>
+          <p class="view-note tiny" id="awareNote"></p>
+
           <h3 class="sub-head">VOICE</h3>
           <div class="field">
             <label>Voice</label>
@@ -404,6 +505,27 @@
             </div>
             <p class="view-note tiny" id="voiceInfo"></p>
           </div>
+
+          <div class="field">
+            <label for="voicePick">Studio voice <b>free · no key</b></label>
+            <select id="voicePick">
+              <option value="auto">Auto · native accent (Urdu + English)</option>
+              <option value="ur">Urdu · natural</option>
+              <option value="ur-slow">Urdu · clear (slow)</option>
+              <option value="en-us">English US</option>
+              <option value="en-gb">English UK</option>
+              <option value="en-au">English AU</option>
+              <option value="en-in">English IN</option>
+              <option value="hi">Hindi</option>
+              <option value="ar">Arabic</option>
+              <option value="system">Device voice (offline)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <button type="button" class="ghost-btn" id="voiceTest">TEST VOICE</button>
+          </div>
+          <p class="view-note tiny" id="voiceState">Studio voice free hai — koi ElevenLabs key nahi chahiye. GEMINI_API_KEY connected ho to wohi best voice use hoti hai, warna native free voice.</p>
+          <p class="view-note tiny">Har AI reply khud bol kar sunai jati hai — jawab aate hi awaz chalti hai.</p>
 
           <div class="field-row">
             <label class="switch-row">
@@ -428,7 +550,7 @@
           </div>
 
           <h3 class="sub-head">AI ENGINE</h3>
-          <p class="view-note">Without a key Stonic uses its built-in local brain. Add any OpenAI-compatible endpoint to unlock full conversation.</p>
+          <p class="view-note">Without a key Seas uses its built-in local brain. Add any OpenAI-compatible endpoint to unlock full conversation.</p>
 
           <div class="field">
             <label for="baseUrl">Endpoint</label>
@@ -448,15 +570,16 @@
           </div>
           <p class="view-note tiny" id="engineState"></p>
 
-          <h3 class="sub-head">PREMIUM VOICE</h3>
-          <p class="view-note">ElevenLabs key add karein to Stonic studio voice mein bolta hai. Key na ho to system voice chalti rehti hai.</p>
-          <div class="field">
-            <label for="elevenKey">ElevenLabs API key</label>
-            <input id="elevenKey" type="password" placeholder="xi-… (device pe hi rehti hai)" spellcheck="false" />
-          </div>
-          <div class="field">
-            <label for="elevenVoice">Voice ID <b>optional</b></label>
-            <input id="elevenVoice" placeholder="default · male Adam / female Rachel" spellcheck="false" />
+          <h3 class="sub-head">ACCOUNT</h3>
+          <p class="view-note">Seas AI ko apne Google ID se use karein. Settings, memories aur character isi device par rehte hain — account sirf aap ka hai.</p>
+          <div class="acct" id="acctCard">
+            <div class="acct-row"><span>Status</span><b id="acctState">—</b></div>
+            <div class="acct-row"><span>Email</span><b id="acctMail">—</b></div>
+            <div class="field-row">
+              <button type="button" class="solid-btn" id="acctSignIn">SIGN IN</button>
+              <button type="button" class="ghost-btn is-hidden" id="acctSignOut">SIGN OUT</button>
+            </div>
+            <p class="view-note tiny">Admin control alag console se hota hai — us link ka access sirf owner ke paas hai, app mein kahin nazar nahi aata.</p>
           </div>
 
           <h3 class="sub-head">SYSTEM DIAGNOSTICS</h3>
@@ -467,6 +590,81 @@
             <div class="diag-row" data-k="fps"><span>FRAME RATE</span><i class="meter"><b></b></i><strong>—</strong></div>
           </div>
           <p class="view-note tiny" id="diagNote">Measured in this window · updates every second.</p>
+        </section>
+
+        <section class="view" data-view="support">
+          <h3 class="sub-head">BUKHARI BROTHERS TECH SOLUTIONS</h3>
+          <p class="view-note">Seas AI ke liye seedha support — WhatsApp, call, email ya website. Message 24/7, jawab working hours mein.</p>
+          <div class="support-grid" id="supportGrid"></div>
+          <p class="view-note tiny" id="supportHours"></p>
+          <p class="view-note tiny">Installation, updates, admin panel ya account — jo bhi ho, pehle WhatsApp par likhein.</p>
+        </section>
+
+        <section class="view" data-view="history">
+          <div class="view-head">
+            <h3 class="sub-head">SESSIONS <b id="historyCount">0</b></h3>
+            <button type="button" class="ghost-btn" id="historyNew">new chat</button>
+          </div>
+          <p class="view-note">Har conversation isi device par save hoti hai — koi cloud nahi. Open karein, ya naya shuru karein.</p>
+          <ul class="memory-list" id="historyList"></ul>
+        </section>
+
+        <section class="view" data-view="mark">
+          <h3 class="sub-head">MARK LVII PACK</h3>
+          <p class="view-note">Wake word, routines, background tasks, deep research, memory aur voice — ek hi jagah. Sab kuch isi device par chalta hai.</p>
+
+          <h3 class="sub-head">WAKE WORD</h3>
+          <label class="switch-row">
+            <input type="checkbox" id="markWake" />
+            <i></i><span>“Hey Seas” — hands free</span>
+          </label>
+
+          <h3 class="sub-head">DEEP RESEARCH</h3>
+          <form class="inline-form" id="markResearchForm">
+            <input id="markResearchInput" placeholder="Research a topic…" autocomplete="off" />
+            <button type="submit">START</button>
+          </form>
+          <ul class="mark-list" id="markReports"></ul>
+
+          <h3 class="sub-head">BACKGROUND TASKS</h3>
+          <p class="view-note">Long kaam chat ke saath saath chalta hai — har step ka checkpoint save hota hai, reload ke baad wahin se continue.</p>
+          <form class="inline-form" id="markTaskForm">
+            <input id="markTaskInput" placeholder="A long job…" autocomplete="off" />
+            <button type="submit">QUEUE</button>
+          </form>
+          <ul class="mark-list" id="markTasks"></ul>
+
+          <h3 class="sub-head">ROUTINES</h3>
+          <p class="view-note">Jo bina poochhe hota rahe — start-up par, roz ek waqt par, ya har N minute.</p>
+          <form class="mark-form" id="markRoutineForm">
+            <input id="markRoutineText" placeholder="Say or do this…" autocomplete="off" />
+            <div class="mark-row">
+              <select id="markRoutineWhen">
+                <option value="startup">at start-up</option>
+                <option value="daily">daily at</option>
+                <option value="interval">every N minutes</option>
+              </select>
+              <input id="markRoutineAt" type="time" value="08:30" aria-label="Daily time" />
+              <input id="markRoutineEvery" type="number" min="1" max="1440" value="30" aria-label="Every N minutes" />
+              <select id="markRoutineMode">
+                <option value="say">say it</option>
+                <option value="do">do it</option>
+              </select>
+              <button type="submit">ADD</button>
+            </div>
+          </form>
+          <ul class="mark-list" id="markRoutines"></ul>
+
+          <h3 class="sub-head">VOICE</h3>
+          <div class="mark-row">
+            <select id="markVoice" aria-label="Studio voice"></select>
+            <input id="markRate" type="range" min="0.6" max="1.6" step="0.05" aria-label="Rate" />
+            <b class="mark-rate" id="markRateVal">1.0×</b>
+          </div>
+
+          <h3 class="sub-head">MEMORY</h3>
+          <ul class="mark-list" id="markMemory"></ul>
+          <p class="view-note tiny">Ctrl + Shift + M — panel kahin se bhi khul jata hai.</p>
         </section>
       </div>
     </div>
@@ -490,9 +688,10 @@
   <div class="hidden-ui">
     <div class="chip" id="coreChip"><b></b><span>CORE ONLINE</span></div>
     <div class="chip" id="micChip"><b></b><span>MIC IDLE</span></div>
+    <div class="chip" id="pttChip"><b></b><span>HOLD ` TO TALK</span></div>
     <div class="chip" id="netChip"><b></b><span>LOCAL BRAIN</span></div>
     <span id="orbState">IDLE</span>
-    <span id="orbLabel">STONIC</span>
+    <span id="orbLabel">SEAS</span>
     <span id="statusLine">SYS · Ready</span>
     <span id="latency">— ms</span>
     <canvas id="wave" width="900" height="48"></canvas>
@@ -500,6 +699,29 @@
   </div>
 </div>
 
-<script type="module" src="assets/js/app.js?v=14"></script>
+<!-- announcement written in the admin console -->
+<div class="banner is-hidden" id="announceBar" role="status">
+  <b>SEAS</b>
+  <span id="announceText"></span>
+  <button type="button" id="announceClose" aria-label="Dismiss">✕</button>
+</div>
+
+<!-- Sign-in gate (only shown when the admin requires it) -->
+<div class="gate" id="gate" hidden aria-hidden="true">
+  <div class="gate-card">
+    <i class="brand-mark" aria-hidden="true"></i>
+    <h2>Seas AI</h2>
+    <p>Email aur password se sign in karein — memories, settings aur character sirf aap ke paas rehte hain.</p>
+    <div class="gate-google" id="googleBtn"></div>
+    <p class="gate-note" id="gateNote"></p>
+    <p class="gate-foot">
+      Madad chahiye? <a id="gateWa" href="https://wa.me/923126417088" target="_blank" rel="noopener">WhatsApp</a> ·
+      <a href="mailto:infobukharibrothertechsolution@gmail.com">Email</a> ·
+      <a href="https://bukharibrotherstechsolutions.com/" target="_blank" rel="noopener">Website</a>
+    </p>
+  </div>
+</div>
+
+<script type="module" src="assets/js/app.js?v=29"></script>
 </body>
 </html>

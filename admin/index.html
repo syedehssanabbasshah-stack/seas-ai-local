@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow, noarchive" />
+<meta name="theme-color" content="#05070a" />
+<title>Seas AI · Owner Console</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background: radial-gradient(1200px 600px at 70% -10%, rgba(53, 240, 255, 0.09), transparent 60%), #05070a;
+    color: #cfe4f2;
+    font: 13px/1.55 Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+  a { color: #8ff6ff; }
+  .wrap { max-width: 940px; margin: 0 auto; padding: 26px 18px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 11px; }
+  .brand i {
+    width: 30px; height: 30px; border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #d8fbff, #35f0ff 45%, #14607a 70%, transparent 72%);
+    box-shadow: 0 0 22px rgba(53, 240, 255, 0.45);
+  }
+  .brand b { display: block; font-size: 13px; letter-spacing: 0.22em; color: #e6f8ff; }
+  .brand span { display: block; font-size: 9.5px; letter-spacing: 0.2em; text-transform: uppercase; color: #6f8698; }
+  .who { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 10px; color: #8ff6ff; border: 1px solid rgba(53, 240, 255, 0.22); border-radius: 99px; padding: 5px 11px; }
+  .card { border: 1px solid #16222d; border-radius: 14px; background: linear-gradient(180deg, rgba(10, 17, 24, 0.92), rgba(6, 11, 16, 0.92)); padding: 20px; margin-bottom: 14px; }
+  h1 { font-size: 17px; letter-spacing: 0.06em; margin: 0 0 8px; color: #e6f8ff; }
+  h2 { font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: #7ff0ff; margin: 0 0 12px; font-family: 'JetBrains Mono', ui-monospace, monospace; }
+  p { color: #8ca3b5; margin: 0 0 12px; }
+  .msg { min-height: 18px; font-size: 11.5px; color: #8ff6ff; margin: 8px 0 0; }
+  .msg[data-k='err'] { color: #ff9f9f; }
+  .msg[data-k='warn'] { color: #ffd08a; }
+  .msg[data-k='ok'] { color: #7dffb0; }
+  .gbtn { margin: 12px 0 4px; min-height: 44px; display: flex; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .tabs button {
+    background: #0b131a; border: 1px solid #16222d; color: #9db2c2; border-radius: 8px;
+    padding: 7px 12px; font: inherit; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer;
+  }
+  .tabs button.is-on { border-color: rgba(53, 240, 255, 0.5); color: #d8fbff; background: rgba(53, 240, 255, 0.08); }
+  .pane { display: none; }
+  .pane.is-on { display: block; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  label.field { display: block; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #6f8698; }
+  label.field b { color: #cfe4f2; font-weight: 500; }
+  input[type='text'], input[type='email'], textarea, select {
+    width: 100%; margin-top: 6px; background: #080f15; border: 1px solid #17232e; border-radius: 8px;
+    color: #d8ecf7; padding: 9px 10px; font: inherit; font-size: 12px;
+  }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: rgba(53, 240, 255, 0.45); }
+  textarea { min-height: 74px; resize: vertical; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 11px; }
+  .check { display: flex; align-items: center; gap: 9px; font-size: 12px; color: #c3d8e6; padding: 7px 0; text-transform: none; letter-spacing: 0; }
+  .check input { width: 15px; height: 15px; accent-color: #35f0ff; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
+  button.btn {
+    background: rgba(43, 215, 240, 0.14); border: 1px solid rgba(53, 240, 255, 0.4); color: #d8fbff;
+    border-radius: 8px; padding: 10px 16px; font: inherit; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; cursor: pointer;
+  }
+  button.btn:hover { background: rgba(43, 215, 240, 0.24); }
+  button.btn.ghost { background: #0c141b; border-color: #1d2b38; color: #9db2c2; }
+  button.btn.danger { border-color: rgba(255, 110, 110, 0.4); color: #ffb3b3; background: rgba(255, 80, 80, 0.08); }
+  .note { font-size: 11px; color: #6f8698; margin: 10px 0 0; }
+  .note b { color: #9fc4d6; font-weight: 500; }
+  .pill { display: inline-block; font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 9.5px; padding: 3px 8px; border-radius: 99px; border: 1px solid #24333f; color: #9db2c2; margin-left: 6px; }
+  .pill.ok { color: #7dffb0; border-color: rgba(125, 255, 176, 0.35); }
+  .pill.bad { color: #ffb3b3; border-color: rgba(255, 179, 179, 0.35); }
+  footer { font-size: 10.5px; color: #5b6f7f; text-align: center; margin-top: 22px; }
+  footer a { color: #7ff0ff; text-decoration: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><i></i><div><b>SEAS AI</b><span>Owner Console</span></div></div>
+    <div class="who" id="who">Not signed in</div>
+  </header>
+
+  <section class="card" id="signin">
+    <h1>Owner sign-in</h1>
+    <p>Yeh console sirf owner ke Google account ke liye hai. Sign in karke app ke modes, awareness, support numbers, access aur announcement control karein. Kisi doosre ko yeh page dikhaye bagair bhi kaam karta hai.</p>
+    <div class="gbtn" id="googleBtn"></div>
+    <p class="msg" id="msg"></p>
+    <p class="note">Pehli dafa setup: Cloudflare → Pages project → <b>Settings → Variables and Secrets</b> mein <b>OWNER_EMAIL</b> (aap ka Gmail) aur <b>GOOGLE_CLIENT_ID</b> add karein, aur <b>Settings → Bindings</b> mein KV namespace <b>CONFIG</b> bind karein. Phir redeploy.</p>
+  </section>
+
+  <section class="card is-hidden" id="panel">
+    <div class="tabs" id="tabs">
+      <button type="button" data-tab="access" class="is-on">Access</button>
+      <button type="button" data-tab="modes">Characters</button>
+      <button type="button" data-tab="aware">Awareness</button>
+      <button type="button" data-tab="support">Support</button>
+      <button type="button" data-tab="notice">Announcement</button>
+      <button type="button" data-tab="raw">Advanced</button>
+    </div>
+
+    <div class="pane is-on" data-pane="access">
+      <h2>Google access</h2>
+      <label class="check"><input type="checkbox" id="reqLogin" /> Require Google sign-in before the AI can be used</label>
+      <div class="grid" style="margin-top: 8px">
+        <label class="field">Google OAuth Client ID
+          <input type="text" id="clientId" placeholder="1234567890-abc.apps.googleusercontent.com" spellcheck="false" />
+        </label>
+      </div>
+      <label class="field" style="margin-top: 12px">Allowed Gmail addresses (one per line — khali chhoren to har verified Google account allowed hoga)
+        <textarea id="allowList" placeholder="user1@gmail.com&#10;user2@gmail.com" spellcheck="false"></textarea>
+      </label>
+      <p class="note">Owner/admin emails Cloudflare ke <b>OWNER_EMAIL</b> / <b>ADMIN_EMAILS</b> variables se aate hain aur yahan se bhi add ho sakte hain. Client ID ke bina Google button nahi aata, is liye pehle woh set karein.</p>
+    </div>
+
+    <div class="pane" data-pane="modes">
+      <h2>Characters &amp; modes</h2>
+      <div id="modeChecks"></div>
+      <div class="grid" style="margin-top: 10px">
+        <label class="field">Default character
+          <select id="defaultMode"></select>
+        </label>
+      </div>
+      <p class="note">GF mode (girlfriend) emotional tone ke saath chalta hai. Jo mode yahan off hoga woh app ki Settings list se ghayab ho jayega.</p>
+    </div>
+
+    <div class="pane" data-pane="aware">
+      <h2>Awareness defaults</h2>
+      <div class="grid">
+        <div>
+          <label class="check"><input type="checkbox" id="awGreet" /> Greeting on start</label>
+          <label class="check"><input type="checkbox" id="awIdle" /> Idle check-in</label>
+          <label class="check"><input type="checkbox" id="awFollow" /> Follow up on open notes</label>
+        </div>
+        <div>
+          <label class="check"><input type="checkbox" id="awWellness" /> Water · food · sleep</label>
+          <label class="check"><input type="checkbox" id="awClock" /> Time &amp; day awareness</label>
+          <label class="field">Quiet minutes before check-in
+            <input type="text" id="awIdleMin" inputmode="numeric" placeholder="4" />
+          </label>
+        </div>
+      </div>
+      <p class="note">Yeh sirf naye users ke liye default hain — har user apni Settings mein badal sakta hai.</p>
+    </div>
+
+    <div class="pane" data-pane="support">
+      <h2>Support desk</h2>
+      <div class="grid">
+        <label class="field">WhatsApp number (country code ke saath)
+          <input type="text" id="supWa" placeholder="923126417088" spellcheck="false" />
+        </label>
+        <label class="field">Email
+          <input type="email" id="supMail" placeholder="infobukharibrothertechsolution@gmail.com" spellcheck="false" />
+        </label>
+        <label class="field">Website
+          <input type="text" id="supSite" placeholder="https://bukharibrotherstechsolutions.com/" spellcheck="false" />
+        </label>
+      </div>
+      <div class="grid" style="margin-top: 12px">
+        <label class="field">Call numbers (comma se alag)
+          <input type="text" id="supCalls" placeholder="0312-6417088, 0320-8450372" spellcheck="false" />
+        </label>
+        <label class="field">Support hours
+          <input type="text" id="supHours" placeholder="Mon – Sat · 10:00 – 19:00 PKT" spellcheck="false" />
+        </label>
+      </div>
+      <p class="note">Support button app mein inhi numbers par WhatsApp, call, email aur website kholta hai.</p>
+    </div>
+
+    <div class="pane" data-pane="notice">
+      <h2>Announcement</h2>
+      <label class="check"><input type="checkbox" id="anActive" /> Show a banner in the app</label>
+      <label class="field" style="margin-top: 8px">Message
+        <textarea id="anText" placeholder="Naya update aa gaya hai — app dobara open karein."></textarea>
+      </label>
+    </div>
+
+    <div class="pane" data-pane="raw">
+      <h2>Advanced</h2>
+      <label class="field">Full config JSON
+        <textarea id="raw" style="min-height: 240px" spellcheck="false"></textarea>
+      </label>
+      <div class="row">
+        <button type="button" class="btn ghost" id="rawLoad">Load into form</button>
+        <button type="button" class="btn ghost" id="rawDownload">Download</button>
+        <button type="button" class="btn danger" id="reset">Reset to defaults</button>
+      </div>
+      <p class="note">Config Cloudflare KV (<b>CONFIG</b>) mein rehta hai. <span id="kvState" class="pill">KV unknown</span></p>
+    </div>
+
+    <div class="row" style="border-top: 1px solid #131f28; padding-top: 14px; margin-top: 16px">
+      <button type="button" class="btn" id="save">Save changes</button>
+      <button type="button" class="btn ghost" id="reload">Reload</button>
+      <button type="button" class="btn ghost" id="signOut">Sign out</button>
+    </div>
+    <p class="msg" id="panelMsg"></p>
+  </section>
+
+  <footer>Seas AI · admin console · <a href="/" target="_blank" rel="noopener">open the app</a></footer>
+</div>
+
+<script type="module">
+const KEY = 'seas.auth.v2';
+const $ = (sel) => document.querySelector(sel);
+const msg = (text, kind = '') => {
+  const el = $('#msg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.dataset.k = kind;
+};
+const pmsg = (text, kind = '') => {
+  const el = $('#panelMsg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.dataset.k = kind;
+};
+
+const app = { token: '', user: null, cfg: null, kv: false, clientId: '', admin: '' };
+
+function decode(jwt) {
+  try {
+    const part = String(jwt).split('.')[1] || '';
+    const b64 = part.replace(/-/g, '+').replace(/_/g, '/');
+    const bin = atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, '='));
+    const json = decodeURIComponent(
+      Array.prototype.map.call(bin, (c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')
+    );
+    const p = JSON.parse(json);
+    return { user: { name: p.name || '', email: p.email || '' }, exp: Number(p.exp) || 0 };
+  } catch {
+    return null;
+  }
+}
+
+function session() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (!saved || !saved.token) return null;
+    const d = decode(saved.token);
+    if (!d || d.exp * 1000 <= Date.now()) return null;
+    return { token: saved.token, user: saved.user || d.user };
+  } catch {
+    return null;
+  }
+}
+
+async function publicConfig() {
+  try {
+    const res = await fetch('/api/site-config', { cache: 'no-store' });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  }
+}
+
+async function loadGis() {
+  if (window.google && window.google.accounts && window.google.accounts.id) return;
+  await new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client';
+    s.async = true;
+    s.defer = true;
+    s.onload = resolve;
+    s.onerror = () => reject(new Error('Google script blocked'));
+    document.head.appendChild(s);
+  });
+}
+
+async function mountGoogle() {
+  const holder = $('#googleBtn');
+  if (!holder) return;
+  if (!app.clientId) {
+    holder.innerHTML = '';
+    msg('GOOGLE_CLIENT_ID set nahi hua — upar diye setup note ke mutabiq Cloudflare par variable add karein.', 'warn');
+    return;
+  }
+  try {
+    await loadGis();
+    window.google.accounts.id.initialize({ client_id: app.clientId, callback: onCredential, ux_mode: 'popup' });
+    holder.innerHTML = '';
+    window.google.accounts.id.renderButton(holder, {
+      theme: 'filled_black',
+      size: 'large',
+      shape: 'pill',
+      text: 'continue_with',
+      logo_alignment: 'left',
+      width: 300,
+    });
+  } catch (err) {
+    msg('Google sign-in load nahi hua: ' + err.message, 'err');
+  }
+}
+
+async function onCredential(response) {
+  const d = decode(response && response.credential);
+  if (!d) {
+    msg('Google response samajh nahi aya.', 'err');
+    return;
+  }
+  app.token = response.credential;
+  app.user = d.user;
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ token: app.token, user: app.user, admin: true, allowed: true }));
+  } catch {
+    /* ignore */
+  }
+  await openPanel();
+}
+
+async function openPanel() {
+  try {
+    const res = await fetch('/api/admin/config', { headers: { 'x-google-token': app.token }, cache: 'no-store' });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      msg(data.error || 'Admin API error ' + res.status, res.status === 401 ? 'warn' : 'err');
+      if (res.status === 401) {
+        app.token = '';
+        try {
+          localStorage.removeItem(KEY);
+        } catch {
+          /* ignore */
+        }
+        mountGoogle();
+      }
+      return;
+    }
+    app.cfg = data.config || {};
+    app.kv = Boolean(data.kv);
+    app.admin = data.admin || '';
+    $('#signin').classList.add('is-hidden');
+    $('#panel').classList.remove('is-hidden');
+    $('#who').textContent = app.admin;
+    msg('');
+    render();
+  } catch (err) {
+    msg('Worker reachable nahi: ' + err.message + ' — pehle site deploy honi chahiye.', 'err');
+  }
+}
+
+const MODES = [
+  ['jarvis', 'JARVIS — precise sci-fi core'],
+  ['assistant', 'ASSISTANT — calm and brief'],
+  ['mentor', 'MENTOR — patient guide'],
+  ['friend', 'BEST FRIEND — casual and funny'],
+  ['listener', 'LISTENER — listens, does not fix'],
+  ['gf', 'GIRLFRIEND — GF mode with emotional tone'],
+];
+
+function render() {
+  const cfg = app.cfg || {};
+  const auth = cfg.auth || {};
+  const modes = cfg.modes || {};
+  const aware = cfg.awareness || {};
+  const sup = cfg.support || {};
+  const an = cfg.announcement || {};
+
+  $('#reqLogin').checked = Boolean(auth.requireLogin);
+  $('#clientId').value = auth.googleClientId || '';
+  $('#allowList').value = (auth.allowedEmails || []).join('\n');
+
+  const enabled = new Set(modes.enabled || MODES.map((m) => m[0]));
+  const wrap = $('#modeChecks');
+  wrap.innerHTML = '';
+  for (const [id, label] of MODES) {
+    const labelEl = document.createElement('label');
+    labelEl.className = 'check';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.dataset.mode = id;
+    box.checked = enabled.has(id);
+    const span = document.createElement('span');
+    span.textContent = label;
+    labelEl.append(box, span);
+    wrap.append(labelEl);
+  }
+
+  const sel = $('#defaultMode');
+  sel.innerHTML = '';
+  for (const [id, label] of MODES) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = label.split(' — ')[0];
+    sel.append(opt);
+  }
+  sel.value = modes.default || 'jarvis';
+
+  $('#awGreet').checked = aware.greet !== false;
+  $('#awIdle').checked = aware.idle !== false;
+  $('#awFollow').checked = aware.follow !== false;
+  $('#awWellness').checked = aware.wellness !== false;
+  $('#awClock').checked = aware.clock !== false;
+  $('#awIdleMin').value = String(aware.idleMin || 4);
+
+  $('#supWa').value = sup.whatsapp || '';
+  $('#supMail').value = sup.email || '';
+  $('#supSite').value = sup.site || '';
+  $('#supCalls').value = (sup.calls || []).join(', ');
+  $('#supHours').value = sup.hours || '';
+
+  $('#anActive').checked = Boolean(an.active);
+  $('#anText').value = an.text || '';
+
+  $('#raw').value = JSON.stringify(app.cfg, null, 2);
+  const kv = $('#kvState');
+  kv.textContent = app.kv ? 'KV connected' : 'KV missing — save nahi hoga';
+  kv.className = 'pill ' + (app.kv ? 'ok' : 'bad');
+}
+
+function collect() {
+  const enabled = [...document.querySelectorAll('#modeChecks input[data-mode]')]
+    .filter((b) => b.checked)
+    .map((b) => b.dataset.mode);
+  return {
+    auth: {
+      requireLogin: $('#reqLogin').checked,
+      googleClientId: $('#clientId').value.trim(),
+      allowedEmails: $('#allowList')
+        .value.split(/[\n,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+    },
+    modes: { enabled, default: $('#defaultMode').value },
+    awareness: {
+      greet: $('#awGreet').checked,
+      idle: $('#awIdle').checked,
+      follow: $('#awFollow').checked,
+      wellness: $('#awWellness').checked,
+      clock: $('#awClock').checked,
+      idleMin: Math.max(1, Math.min(30, Number($('#awIdleMin').value) || 4)),
+    },
+    support: {
+      whatsapp: $('#supWa').value.replace(/[^\d]/g, ''),
+      calls: $('#supCalls')
+        .value.split(/[,;]+/)
+        .map((s) => s.trim())
+        .filter(Boolean),
+      email: $('#supMail').value.trim(),
+      site: $('#supSite').value.trim(),
+      hours: $('#supHours').value.trim(),
+    },
+    announcement: { active: $('#anActive').checked, text: $('#anText').value.trim() },
+  };
+}
+
+async function save() {
+  pmsg('Saving…');
+  try {
+    const res = await fetch('/api/admin/config', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-google-token': app.token },
+      body: JSON.stringify({ config: collect() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      pmsg(data.error || 'Save error ' + res.status, 'err');
+      return;
+    }
+    app.cfg = data.config || app.cfg;
+    app.kv = true;
+    render();
+    pmsg('Saved. App agli dafa khulne par naya config le lega.', 'ok');
+  } catch (err) {
+    pmsg('Save failed: ' + err.message, 'err');
+  }
+}
+
+async function reset() {
+  if (!confirm('Sab settings default par le jayein?')) return;
+  const res = await fetch('/api/admin/config', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-google-token': app.token },
+    body: JSON.stringify({ reset: true }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    pmsg(data.error || 'Reset error ' + res.status, 'err');
+    return;
+  }
+  app.cfg = data.config;
+  render();
+  pmsg('Defaults restore ho gaye.', 'ok');
+}
+
+$('#tabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-tab]');
+  if (!btn) return;
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('is-on', b === btn));
+  document.querySelectorAll('.pane').forEach((p) => p.classList.toggle('is-on', p.dataset.pane === btn.dataset.tab));
+});
+
+$('#save').addEventListener('click', save);
+$('#reload').addEventListener('click', openPanel);
+$('#reset').addEventListener('click', reset);
+$('#signOut').addEventListener('click', () => {
+  app.token = '';
+  app.user = null;
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* ignore */
+  }
+  $('#panel').classList.add('is-hidden');
+  $('#signin').classList.remove('is-hidden');
+  $('#who').textContent = 'Not signed in';
+  window.google?.accounts?.id?.disableAutoSelect?.();
+  mountGoogle();
+});
+$('#rawLoad').addEventListener('click', () => {
+  try {
+    app.cfg = JSON.parse($('#raw').value);
+    render();
+    pmsg('JSON form mein load ho gaya — Save dabayein.', 'ok');
+  } catch (err) {
+    pmsg('JSON galat hai: ' + err.message, 'err');
+  }
+});
+$('#rawDownload').addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(app.cfg, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'seas-site-config.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+(async function boot() {
+  const pub = await publicConfig();
+  app.clientId = (pub && pub.auth && pub.auth.googleClientId) || '';
+  if (!app.clientId) {
+    msg('GOOGLE_CLIENT_ID set nahi hua — setup note neeche diya hai.', 'warn');
+  }
+  const saved = session();
+  if (saved) {
+    app.token = saved.token;
+    app.user = saved.user;
+    await openPanel();
+    return;
+  }
+  mountGoogle();
+})();
+</script>
+</body>
+</html>
