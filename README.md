@@ -24,9 +24,9 @@ A real brain lives on the PC: Qwen2.5 3B Instruct (Q4_K_M, **1.96 GB**), the lla
 
 **Nothing to type.** The moment the app window opens it checks the pack and, if the brain is
 missing, starts the download by itself in the background — no terminal, no command, no key. The
-engine and the voices land first (a minute), the model follows, the status bar shows the
-percentage in the window title and under the chat, a cut download resumes next time, and
-`llama-server` is started automatically as soon as the model file is complete.
+engine and the voices land first (a minute), the model follows, and the chat keeps one line
+updated with the percentage (the window title carries it too). A cut download resumes next
+time, and `llama-server` is started automatically as soon as the model file is complete.
 
 | You want | How |
 | --- | --- |

@@ -376,6 +376,10 @@ async function brainOnBoot() {
 
   if (info.running) {
     setBootState({ phase: 'ready', percent: 100 });
+    if (bootTimer) {
+      clearInterval(bootTimer);
+      bootTimer = null;
+    }
     return;
   }
 

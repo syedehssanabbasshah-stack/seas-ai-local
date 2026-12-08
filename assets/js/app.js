@@ -1740,48 +1740,69 @@ function bindExtras() {
 
 async function watchLocalBrain() {
   if (!window.seasDesktop?.localBrainBoot) return;
+  let bubble = null; // one line in the transcript, rewritten as the number moves
   let announced = '';
+
+  const say = (text) => {
+    if (bubble && bubble.isConnected) {
+      bubble.textContent = text;
+      scrollChat();
+      return;
+    }
+    addMsg('sys', text);
+    bubble = chatEl().lastElementChild?.querySelector('.bubble') || null;
+  };
 
   const paint = async () => {
     const boot = await localBoot();
-    if (!boot) return;
-    const line = bootLine(boot);
+    if (!boot || !boot.phase || boot.phase === 'idle') return;
+
+    const engineState = $('#engineState');
     const status = $('#statusLine');
 
     if (boot.phase === 'downloading') {
-      if (status) status.textContent = `SYS · offline brain ${Math.max(0, Math.min(99, boot.percent || 0))}%`;
-      if (announced !== 'downloading') {
-        announced = 'downloading';
-        addMsg(
-          'sys',
-          'Offline brain: downloading Qwen2.5 3B (about 2.1 GB) by itself — no command needed. Keep chatting while it runs; it starts the moment the file is complete.'
-        );
-      }
+      announced = 'downloading';
+      const pct = Math.max(0, Math.min(99, Number(boot.percent) || 0));
+      const total = Number(boot.totalMb) || 2100;
+      const done = Number(boot.doneMb) || 0;
+      say(
+        `Offline brain: downloading Qwen2.5 3B — ${pct}% (${done} of ${total} MB). It starts by itself the moment the file is complete, so there is nothing to type.`
+      );
+      if (status) status.textContent = `SYS · offline brain ${pct}%`;
+      if (engineState) engineState.textContent = `Offline brain download: ${pct}% — ${done} / ${total} MB`;
       return;
     }
 
     if (boot.phase === 'loading') {
+      if (announced === 'downloading') say('Offline brain downloaded — loading the model now (a few seconds on first start).');
       if (status) status.textContent = 'SYS · offline brain starting';
+      if (engineState) engineState.textContent = 'Offline brain downloaded — loading the model. First start takes a few seconds.';
       return;
     }
 
     if (boot.phase === 'ready') {
-      if (status) status.textContent = 'SYS · offline brain ready';
-      if (announced === 'downloading') {
+      if (announced === 'downloading' || announced === 'loading') {
         announced = 'ready';
-        addMsg('sys', 'Offline brain ready — answers now come from this PC, with no internet and no API key.');
+        say('Offline brain ready — answers now come from this PC, with no internet and no API key.');
       }
+      if (status) status.textContent = 'SYS · offline brain';
+      if (engineState) engineState.textContent = 'Offline brain ready — every answer runs on this PC.';
       return;
     }
 
     if (boot.phase === 'error' && announced !== 'error') {
       announced = 'error';
-      if (line) addMsg('sys', line);
+      const line = bootLine(boot);
+      if (line) say(line);
     }
   };
 
   await paint();
-  setInterval(paint, 4000);
+  const timer = setInterval(async () => {
+    await paint();
+    const boot = await localBoot();
+    if (boot?.phase === 'ready' || boot?.phase === 'error') clearInterval(timer);
+  }, 2500);
 }
 
 /* ───────────────────── live updates from the published build ─────────────────────
