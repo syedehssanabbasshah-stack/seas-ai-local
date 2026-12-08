@@ -17,6 +17,36 @@ let probedAt = 0;
 let probedUp = false;
 let starting = null;
 
+/**
+ * How the app-managed brain is doing right now — the download percentage, the
+ * load phase, or an error. The PC app downloads and starts the model by itself
+ * on launch, so nothing here needs a command from the user.
+ */
+export async function localBoot() {
+  const read = typeof window !== 'undefined' ? window.seasDesktop?.localBrainBoot : null;
+  if (!read) return null;
+  try {
+    return await read();
+  } catch {
+    return null;
+  }
+}
+
+/** One readable sentence for the current boot state, or '' when there is nothing to say. */
+export function bootLine(boot) {
+  if (!boot || !boot.phase || boot.phase === 'idle') return '';
+  if (boot.phase === 'downloading') {
+    const pct = Math.max(0, Math.min(99, Number(boot.percent) || 0));
+    const total = Number(boot.totalMb) || 2100;
+    const done = Number(boot.doneMb) || 0;
+    return `Downloading the offline brain — ${pct}% (${done} of ${total} MB). It starts the moment the file is complete.`;
+  }
+  if (boot.phase === 'loading') return 'Offline brain loading — the first answer takes a few seconds, then it runs entirely on this PC.';
+  if (boot.phase === 'ready') return '';
+  if (boot.phase === 'error') return `Offline brain: ${boot.error || 'the download stopped'}. It resumes the next time the app opens.`;
+  return '';
+}
+
 /** Is the offline engine answering right now? (cached for a few seconds) */
 export async function localStatus({ force = false, maxAge = 10000 } = {}) {
   if (!force && Date.now() - probedAt < maxAge) return probedUp;
@@ -42,13 +72,16 @@ export async function localStatus({ force = false, maxAge = 10000 } = {}) {
   return probedUp;
 }
 
-/** Start the engine (desktop only) and wait until it answers. */
+/**
+ * Make sure the engine is up (desktop only). The app normally does this by
+ * itself on launch; this is the manual path behind "start local brain".
+ */
 export async function localStart() {
-  if (!isDesktop()) throw new Error('The offline brain runs in the Seas AI PC app. Install the pack, then open the app.');
+  if (!isDesktop()) throw new Error('The offline brain runs in the Seas AI PC app. Install the app, then open it.');
   if (starting) return starting;
   starting = (async () => {
     await pcRun('local_engine_start', {});
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 60; i++) {
       if (await localStatus({ force: true })) return true;
       await new Promise((r) => setTimeout(r, 500));
     }

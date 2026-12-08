@@ -14,6 +14,7 @@ const path = require('node:path');
 const cp = require('node:child_process');
 const http = require('node:http');
 const https = require('node:https');
+const { pathToFileURL } = require('node:url');
 
 const WIN = process.platform === 'win32';
 const MAC = process.platform === 'darwin';
@@ -645,16 +646,27 @@ tools.news = async ({ limit } = {}) => ({ items: await news(Number(limit) || 6) 
    read that folder, start llama-server, ask the model, and speak with Piper. */
 
 const LOCAL_PORT = 8787;
+/* Where a fresh copy of the pack is written. The installer module does the
+   download (the same one `npm run local:setup` uses). */
+const LOCAL_MANIFEST = path.join(__dirname, 'local-ai', 'manifest.json');
 let engineProc = null;
+let installing = null;
+let lastInstallProgress = { active: false, percent: 0, doneMb: 0, totalMb: 0, label: '', error: '' };
+
+function userDataDir() {
+  try {
+    const { app } = require('electron');
+    if (app && typeof app.getPath === 'function') return app.getPath('userData');
+  } catch { /* not the main process */ }
+  return '';
+}
 
 function localDirs() {
   const out = [];
   if (process.env.SEAS_LOCAL_AI) out.push(process.env.SEAS_LOCAL_AI);
   out.push(path.join(__dirname, 'local-ai'));
-  try {
-    const { app } = require('electron');
-    if (app && typeof app.getPath === 'function') out.push(path.join(app.getPath('userData'), 'local-ai'));
-  } catch { /* not the main process */ }
+  const dataDir = userDataDir();
+  if (dataDir) out.push(path.join(dataDir, 'local-ai'));
   return [...new Set(out)];
 }
 
@@ -662,15 +674,30 @@ function localRoot() {
   const dirs = localDirs();
   // An explicit SEAS_LOCAL_AI always wins, even before the pack is installed.
   if (process.env.SEAS_LOCAL_AI) return dirs[0];
-  const looksLikePack = (dir) => {
+  /* A folder counts only when it really holds files — the bundled/bundled-repo
+     copy always has manifest.json, so that alone cannot decide. */
+  const hasFiles = (dir) => {
     try {
-      return ['manifest.json', 'installed.json', 'models'].some((name) => fs.existsSync(path.join(dir, name)));
+      if (fs.existsSync(path.join(dir, 'installed.json'))) return true;
+      return ['models', 'runtime', 'voice'].some((name) => {
+        const sub = path.join(dir, name);
+        return fs.existsSync(sub) && fs.readdirSync(sub).length > 0;
+      });
     } catch {
       return false;
     }
   };
-  for (const dir of dirs) if (looksLikePack(dir)) return dir;
-  return dirs[0];
+  for (const dir of dirs) if (hasFiles(dir)) return dir;
+  // Nothing installed yet: report the folder the download is going into.
+  return installDir();
+}
+
+/* The folder to install into: the one that already holds the pack, otherwise
+   the per-user app data folder (a read-only install directory never blocks it). */
+function installDir() {
+  if (process.env.SEAS_LOCAL_AI) return process.env.SEAS_LOCAL_AI;
+  const dataDir = userDataDir();
+  return dataDir ? path.join(dataDir, 'local-ai') : path.join(__dirname, 'local-ai');
 }
 
 function findFile(dir, name, depth = 3) {
@@ -755,21 +782,23 @@ function postJSON(url, body, timeout = 120000) {
   });
 }
 
-tools.local_pack_status = async () => {
+function voiceFiles(root) {
+  try {
+    return fs
+      .readdirSync(path.join(root, 'voice'))
+      .filter((f) => f.endsWith('.onnx'))
+      .map((f) => f.replace(/\.onnx$/, ''));
+  } catch {
+    return [];
+  }
+}
+
+async function packReport() {
   const root = localRoot();
   const gguf = findExt(path.join(root, 'models'), '.gguf');
   const server = findFile(path.join(root, 'runtime'), WIN ? 'llama-server.exe' : 'llama-server');
   const piper = findFile(path.join(root, 'voice'), WIN ? 'piper.exe' : 'piper');
-  const voices = (() => {
-    try {
-      return fs
-        .readdirSync(path.join(root, 'voice'))
-        .filter((f) => f.endsWith('.onnx'))
-        .map((f) => f.replace(/\.onnx$/, ''));
-    } catch {
-      return [];
-    }
-  })();
+  const voices = voiceFiles(root);
   return {
     dir: root,
     ready: Boolean(gguf),
@@ -780,17 +809,67 @@ tools.local_pack_status = async () => {
     running: await engineUp(),
     port: LOCAL_PORT,
     gb: +((gbOf(gguf) + gbOf(server) + (piper ? 0.01 : 0)) || 0).toFixed(2),
+    installing: Boolean(installing),
+    download: { ...lastInstallProgress },
   };
+}
+
+tools.local_pack_status = packReport;
+
+/* Download the pack from inside the app: the same installer the CLI uses.
+   Small pieces (the engine, the voices) land first; the model follows. */
+tools.local_pack_install = async () => {
+  if (installing) return { active: true, started: false, dir: installDir(), ...lastInstallProgress };
+  if (await findExt(path.join(localRoot(), 'models'), '.gguf')) {
+    return { active: false, started: false, installed: true, dir: localRoot(), ...lastInstallProgress };
+  }
+
+  const dir = installDir();
+  lastInstallProgress = { active: true, percent: 0, doneMb: 0, totalMb: 2100, label: 'starting', error: '' };
+
+  const run = async () => {
+    const { installPack } = await import(pathToFileURL(LOCAL_MANIFEST.replace(/manifest\.json$/, 'installer.mjs')).toString());
+    return installPack({
+      dir,
+      manifestPath: LOCAL_MANIFEST,
+      onLog: (line) => console.log(`[seas local-ai] ${line}`),
+      onProgress: (p) => {
+        lastInstallProgress = {
+          active: p.percent < 100,
+          percent: p.percent,
+          doneMb: p.doneMb || 0,
+          totalMb: p.totalMb || 0,
+          label: p.label || '',
+          error: '',
+        };
+      },
+    });
+  };
+
+  installing = run()
+    .then((result) => {
+      lastInstallProgress = { ...lastInstallProgress, active: false, percent: 100, error: '' };
+      return { active: false, started: true, installed: true, dir, ...result };
+    })
+    .catch((err) => {
+      lastInstallProgress = { ...lastInstallProgress, active: false, error: String(err?.message || err) };
+      throw err;
+    })
+    .finally(() => {
+      installing = null;
+    });
+
+  return { active: true, started: true, dir, totalMb: 2100 };
 };
 
 tools.local_engine_start = async () => {
   const root = localRoot();
   const gguf = findExt(path.join(root, 'models'), '.gguf');
-  if (!gguf) throw fail('The offline brain is not downloaded yet. Run: npm run local:setup');
+  if (!gguf) throw fail('The offline brain is still downloading — the app starts it by itself when the file is complete.');
   if (await engineUp()) return { running: true, already: true, port: LOCAL_PORT, model: path.basename(gguf) };
 
   const server = findFile(path.join(root, 'runtime'), WIN ? 'llama-server.exe' : 'llama-server');
-  if (!server) throw fail('llama-server is missing from the pack. Run: npm run local:setup');
+  if (!server) throw fail('llama-server has not downloaded yet — it is one of the first pieces of the pack.');
 
   const log = path.join(root, 'engine.log');
   let out = 'ignore';
@@ -844,10 +923,22 @@ tools.local_engine_status = async () => ({
   port: LOCAL_PORT,
 });
 
+/* One call the app makes on every start: what is installed, what is still
+   downloading, and is the brain live on this port right now. */
+tools.local_brain_info = async () => {
+  const report = await packReport();
+  return {
+    ...report,
+    present: report.ready && report.engine,
+    packDir: report.dir,
+    installDir: installDir(),
+  };
+};
+
 tools.local_ask = async ({ messages, temperature, max_tokens } = {}) => {
   const list = Array.isArray(messages) ? messages : [];
   if (!list.length) throw fail('There is nothing to ask');
-  if (!(await engineUp())) throw fail('The offline brain is not running. Say "start local brain" first.');
+  if (!(await engineUp())) throw fail('The offline brain is not running yet.');
   const body = {
     model: 'local',
     messages: list.map((m) => ({ role: String(m.role || 'user'), content: String(m.content || '') })),
@@ -856,7 +947,7 @@ tools.local_ask = async ({ messages, temperature, max_tokens } = {}) => {
     stream: false,
   };
   const started = Date.now();
-  const res = await postJSON(`http://127.0.0.1:${LOCAL_PORT}/v1/chat/completions`, body);
+  const res = await postJSON(`http://127.0.0.1:${LOCAL_PORT}/v1/chat/completions`, body, 180000);
   if (res.status !== 200) throw fail(`The local engine answered HTTP ${res.status}`, 502);
   let data = {};
   try {
@@ -913,4 +1004,4 @@ async function invoke(tool, args = {}) {
   return fn(safeArgs);
 }
 
-module.exports = { invoke, news, tools: Object.keys(tools), roots: ROOTS };
+module.exports = { invoke, news, tools: Object.keys(tools), roots: ROOTS, localRoot, installDir, LOCAL_PORT };

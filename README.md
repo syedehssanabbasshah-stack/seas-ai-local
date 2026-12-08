@@ -18,26 +18,35 @@ Try **“Jarvis, brief me”**, **“focus mode”**, **“10 km to miles”**, 
 
 ## Offline pack (local LLM + local voice)
 
-`npm run local:setup` downloads a real brain onto the PC into `local-ai/`: Qwen2.5 3B Instruct
-(Q4_K_M, **1.96 GB**), the llama.cpp `llama-server` that runs it (**24 MB**), and Piper with
-English + Urdu voices (**143 MB**) — **about 2.1 GB** on Windows (about 2.3 GB with the Electron
-shell). After that the app answers and speaks with no internet and no API key.
+A real brain lives on the PC: Qwen2.5 3B Instruct (Q4_K_M, **1.96 GB**), the llama.cpp
+`llama-server` that runs it (**24 MB**), and Piper with English + Urdu voices (**143 MB**) —
+**about 2.1 GB**. After that the app answers and speaks with no internet and no API key.
 
-| Step | Command |
+**Nothing to type.** The moment the app window opens it checks the pack and, if the brain is
+missing, starts the download by itself in the background — no terminal, no command, no key. The
+engine and the voices land first (a minute), the model follows, the status bar shows the
+percentage in the window title and under the chat, a cut download resumes next time, and
+`llama-server` is started automatically as soon as the model file is complete.
+
+| You want | How |
 | --- | --- |
-| see what is installed | `npm run local:status` |
-| download + unpack (resumable, size-checked) | `npm run local:setup` |
-| load the model in the app | type **“start local brain”**, or say **“local pack status”** |
+| install everything and open the app | double-click `setup.cmd` (Windows) or `setup.sh` (macOS/Linux), or `npm run setup` |
+| just open the app — it downloads the brain itself | `npm start` |
+| watch the download in a terminal instead (optional) | `npm run local:setup` |
+| see what is on disk | `npm run local:status` |
+| force a reload of the model | say **“start local brain”** |
 
 On a fresh clone the whole PC path is:
 
 ```bash
 git clone https://github.com/syedehssanabbasshah-stack/seas-ai-local.git
 cd seas-ai-local
-npm install            # Electron 45 + builder
-npm run local:setup    # ~2.1 GB: Qwen2.5 3B + llama-server + Piper, resumable
-npm start              # app opens; type "start local brain"
+npm install   # Electron 45 + builder
+npm start     # app opens and downloads the offline brain by itself
 ```
+
+`setup.cmd` / `setup.sh` do the `npm install` for you and then start the app, so a double-click is
+the only step on a new PC (Node.js 20+ installed once).
 
 The header then reads **SYS · offline brain** and stops using the cloud for chat. Untracked
 folders (`local-ai/models`, `local-ai/runtime`, `local-ai/voice`, `*.gguf`) are ignored by git, so a
@@ -66,11 +75,11 @@ The same page runs in three places and always looks the same:
 git clone https://github.com/syedehssanabbasshah-stack/seas-ai-local.git
 cd seas-ai-local
 npm install        # Electron 45 once, ~275 MB
-npm start          # desktop app
+npm start          # desktop app (downloads the offline brain itself)
 ```
 
-**Code → Download ZIP** works the same way. For the browser build instead, run
-`npm run web:preview` and open <http://localhost:3002>.
+**Code → Download ZIP** works the same way — or double-click `setup.cmd` on Windows. For the
+browser build instead, run `npm run web:preview` and open <http://localhost:3002>.
 
 ## Installers
 

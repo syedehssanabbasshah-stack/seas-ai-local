@@ -166,8 +166,13 @@ function packReport(r) {
   );
   lines.push(r.engine ? 'Runtime: llama.cpp ready' : 'Runtime: llama-server missing');
   lines.push(`Voice: ${r.voice ? `Piper — ${(r.voices || []).join(', ') || 'no voice files'}` : 'missing'}`);
-  if (!r.ready) lines.push('Install it once: npm run local:setup (about 2.1 GB)');
-  else if (!r.running) lines.push('Say "start local brain" to load the model.');
+  if (r.download?.active) {
+    lines.push(`Downloading now — ${r.download.percent || 0}% (${r.download.doneMb || 0} of ${r.download.totalMb || 2100} MB).`);
+  } else if (!r.ready) {
+    lines.push('The app downloads it by itself on start (about 2.1 GB) — nothing to type.');
+  } else if (!r.running) {
+    lines.push('It starts with the app; say "start local brain" to load it right now.');
+  }
   return lines.join('\n');
 }
 
@@ -898,7 +903,7 @@ export const SKILLS = [
       useDesktop('local_engine_start', {}, (r) => ({
         reply: r.already
           ? `The offline brain is already running on port ${r.port}.`
-          : `Loading ${r.model} on port ${r.port}. First load takes 10-60 seconds — after that I answer with no internet and no key.`,
+          : `Loading ${r.model} on port ${r.port}. It normally starts with the app; first load takes 10-60 seconds — after that I answer with no internet and no key.`,
       })),
   },
   {

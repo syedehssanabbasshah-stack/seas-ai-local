@@ -334,6 +334,108 @@ function createWindow() {
   if (DEV) mainWindow.webContents.openDevTools({ mode: 'detach' });
 }
 
+/* ───────────────────── offline brain on start ─────────────────────
+   Opening the app is the whole install: no terminal, no command. On the first
+   run the pack downloads by itself (engine and voices first, the 2 GB model
+   follows, and a cut download resumes next time). The moment the model file is
+   complete llama-server is started, so the first question is already answered
+   on this PC with no internet and no key. */
+
+const BOOT_TAB = 'seas-local-brain';
+let bootTimer = null;
+let bootState = { phase: 'idle' };
+
+function setBootState(next) {
+  bootState = { ...bootState, ...next };
+  try {
+    if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setTitle(bootTitle());
+  } catch {
+    /* title is cosmetic */
+  }
+}
+
+function bootTitle() {
+  if (bootState.phase === 'downloading') return `Seas AI — downloading the offline brain ${bootState.percent || 0}%`;
+  if (bootState.phase === 'loading') return 'Seas AI — loading the offline brain';
+  return 'Seas AI';
+}
+
+async function brainOnBoot() {
+  if (bootTimer) {
+    clearInterval(bootTimer);
+    bootTimer = null;
+  }
+
+  let info;
+  try {
+    info = await pcTools.invoke('local_brain_info', {});
+  } catch (error) {
+    console.error(`[seas] local brain check failed: ${error?.message || error}`);
+    return;
+  }
+
+  if (info.running) {
+    setBootState({ phase: 'ready', percent: 100 });
+    return;
+  }
+
+  if (info.download?.error) {
+    setBootState({ phase: 'error', error: info.download.error });
+    return;
+  }
+
+  if (!info.present) {
+    if (!info.installing) {
+      try {
+        const started = await pcTools.invoke('local_pack_install', {});
+        console.log(`[seas] offline pack → ${started.dir} (${started.installing || started.started ? 'downloading' : 'present'})`);
+      } catch (error) {
+        console.error(`[seas] offline pack download failed: ${error?.message || error}`);
+        setBootState({ phase: 'error', error: String(error?.message || error) });
+        return;
+      }
+    }
+    setBootState({
+      phase: 'downloading',
+      percent: info.download?.percent || 0,
+      doneMb: info.download?.doneMb || 0,
+      totalMb: info.download?.totalMb || 2100,
+    });
+  } else if (bootState.phase !== 'loading' && bootState.phase !== 'ready') {
+    try {
+      await pcTools.invoke('local_engine_start', {});
+      setBootState({ phase: 'loading' });
+      console.log('[seas] offline brain starting — first load of the model takes a few seconds');
+    } catch (error) {
+      setBootState({ phase: 'error', error: String(error?.message || error) });
+    }
+  }
+}
+
+function watchLocalBrain() {
+  const tick = async () => {
+    await brainOnBoot();
+    if (bootState.phase === 'downloading') {
+      try {
+        const info = await pcTools.invoke('local_brain_info', {});
+        setBootState({
+          phase: 'downloading',
+          percent: info.download?.percent || 0,
+          doneMb: info.download?.doneMb || 0,
+          totalMb: info.download?.totalMb || 2100,
+        });
+      } catch {
+        /* keep the last number */
+      }
+    }
+  };
+  tick();
+  bootTimer = setInterval(tick, 5000);
+  if (typeof bootTimer.unref === 'function') bootTimer.unref();
+}
+
+ipcMain.handle('seas:local-brain-boot', () => ({ ...bootState }));
+
 /* ───────────────────── IPC ───────────────────── */
 
 function windowFrom(event) {
@@ -390,6 +492,9 @@ if (!app.requestSingleInstanceLock()) {
     registerPushToTalk();
     console.log(`[seas] UI source: ${CLOUD_ENTRY || 'bundled files'}`);
     createWindow();
+    /* The download starts after the window is up, so the interface is never
+       held back by 2 GB of weights. */
+    setTimeout(watchLocalBrain, 1500);
 
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();

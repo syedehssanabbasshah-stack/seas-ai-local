@@ -17,6 +17,9 @@ contextBridge.exposeInMainWorld('seasDesktop', {
   pc: {
     run: (tool, args) => ipcRenderer.invoke('pc:tool', { tool, args }),
   },
+  /* The offline brain boots by itself: how far the download is and whether
+     the model is loaded. Read-only, no arguments. */
+  localBrainBoot: () => ipcRenderer.invoke('seas:local-brain-boot'),
   /* Push-to-talk from any app reaches the page as a start/stop toggle. */
   onPushToTalk: (callback) => {
     const handler = () => callback();

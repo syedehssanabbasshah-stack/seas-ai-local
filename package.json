@@ -1,7 +1,7 @@
 {
   "name": "seas-ai-desktop",
   "productName": "Seas AI",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Seas AI — desktop personal assistant shell (Electron wrapper)",
   "author": "Seas AI",
   "main": "main.js",
@@ -10,6 +10,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
+    "setup": "node scripts/setup.mjs",
     "dev": "electron . --dev",
     "pack": "electron-builder --dir",
     "dist": "electron-builder --publish never",
@@ -52,6 +53,8 @@
       "manifest.webmanifest",
       "local-ai/manifest.json",
       "local-ai/README.md",
+      "local-ai/installer.mjs",
+      "scripts/local-ai-setup.mjs",
       "assets/**/*",
       "package.json"
     ],

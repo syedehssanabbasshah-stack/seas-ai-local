@@ -23,6 +23,7 @@ import { AgentTown } from './agents.js';
 import { Globe } from './globe.js';
 import { createTelemetry } from './telemetry.js';
 import { localStt } from './local-stt.js?v=2';
+import { bootLine, localBoot } from './local-engine.js?v=1';
 import { pcNews } from './desktop.js';
 import { initMark, renderMark } from './mark.js?v=1';
 import { trackSession, newSession, adoptSession, renderHistory, getSession, deleteSession } from './sessions.js?v=1';
@@ -1575,6 +1576,7 @@ function start() {
   bindAwareness();
   applyZoom();
   watchBuild();
+  watchLocalBrain();
   const refreshBtn = $('#worldRefresh') || $('.panel.world .ph-actions button[title="Refresh"]');
   refreshBtn?.addEventListener('click', loadHeadlines);
   if (window.seasDesktop?.pc) loadHeadlines();
@@ -1729,6 +1731,57 @@ function bindExtras() {
       $('#hubGesture')?.classList.toggle('is-hidden', i === 0);
     })
   );
+}
+
+/* ───────────────────── the offline brain boots itself ─────────────────────
+   The PC app downloads the pack and starts llama-server by itself, so this only
+   reports it: a line in the status bar and two chat notes (started, ready).
+   Nothing to type, nothing to install by hand. */
+
+async function watchLocalBrain() {
+  if (!window.seasDesktop?.localBrainBoot) return;
+  let announced = '';
+
+  const paint = async () => {
+    const boot = await localBoot();
+    if (!boot) return;
+    const line = bootLine(boot);
+    const status = $('#statusLine');
+
+    if (boot.phase === 'downloading') {
+      if (status) status.textContent = `SYS · offline brain ${Math.max(0, Math.min(99, boot.percent || 0))}%`;
+      if (announced !== 'downloading') {
+        announced = 'downloading';
+        addMsg(
+          'sys',
+          'Offline brain: downloading Qwen2.5 3B (about 2.1 GB) by itself — no command needed. Keep chatting while it runs; it starts the moment the file is complete.'
+        );
+      }
+      return;
+    }
+
+    if (boot.phase === 'loading') {
+      if (status) status.textContent = 'SYS · offline brain starting';
+      return;
+    }
+
+    if (boot.phase === 'ready') {
+      if (status) status.textContent = 'SYS · offline brain ready';
+      if (announced === 'downloading') {
+        announced = 'ready';
+        addMsg('sys', 'Offline brain ready — answers now come from this PC, with no internet and no API key.');
+      }
+      return;
+    }
+
+    if (boot.phase === 'error' && announced !== 'error') {
+      announced = 'error';
+      if (line) addMsg('sys', line);
+    }
+  };
+
+  await paint();
+  setInterval(paint, 4000);
 }
 
 /* ───────────────────── live updates from the published build ─────────────────────

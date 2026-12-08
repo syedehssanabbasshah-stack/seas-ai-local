@@ -35,20 +35,39 @@ jobs:
         with:
           node-version: 22
 
+      # A missing secret is a setup step, not a broken build: the run stays green
+      # and says exactly what to add, so every push does not show a red X while
+      # the repository is still being connected to Cloudflare.
       - name: Check the Cloudflare secrets
+        id: cf
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
-            echo "::error::Add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID under Settings → Secrets and variables → Actions, then re-run this workflow."
-            exit 1
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::Cloudflare secrets are not set — this run only builds the site, it does not publish."
+            {
+              echo "### Deploy skipped — Cloudflare is not connected yet"
+              echo ""
+              echo "The web build in this run is fine. To publish automatically, add two repository secrets under **Settings → Secrets and variables → Actions**:"
+              echo ""
+              echo "| Secret | Where to get it |"
+              echo "| --- | --- |"
+              echo "| \`CLOUDFLARE_API_TOKEN\` | Cloudflare dashboard → My Profile → API Tokens → Create token → **Cloudflare Pages: Edit** |"
+              echo "| \`CLOUDFLARE_ACCOUNT_ID\` | Cloudflare dashboard → Workers & Pages → **Account ID** |"
+              echo ""
+              echo "Then run **Actions → Deploy to Cloudflare Pages → Run workflow**."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build the Pages folder
         run: npm run web:build
 
       - name: Publish to Cloudflare Pages
+        if: steps.cf.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}

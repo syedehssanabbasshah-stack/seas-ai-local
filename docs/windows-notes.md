@@ -1,3 +1,16 @@
+## Install in one step — no commands
+
+1. Run `Seas-AI-<version>-Setup.exe` (or the AppImage on Linux) and finish the wizard.
+2. Open **Seas AI**.
+3. That is all. The window opens immediately and downloads the offline brain
+   (Qwen2.5 3B, about 2.1 GB) by itself in the background — the title bar and the
+   status line show the percentage. A cut download resumes on the next start, and
+   the local model is loaded automatically as soon as the file is complete, so the
+   first answer already comes from this PC with no internet and no API key.
+
+From a source clone the same thing is `npm install` + `npm start` (or double-click
+`setup.cmd` on Windows, which also installs the dependencies).
+
 ## Downloads in this release
 
 | File | For |

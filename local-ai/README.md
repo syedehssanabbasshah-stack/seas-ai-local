@@ -13,11 +13,21 @@ local-ai/
   voice/             Piper + en_US/ur_PK voices  → 143 MB     (offline voice)
 ```
 
-## Install
+## Install — app khud kar leta hai
+
+App kholne par (PC app ya `npm start`) ye khud check karta hai ke pack mojood hai ya
+nahi. Na ho to download **background mein khud shuru** ho jata hai — koi command,
+koi terminal, koi key nahi. Pehle engine aur voices aate hain (~1 minute), phir model;
+window ke title aur chat ke neeche percentage chalta rehta hai. Model file poori hote
+hi `llama-server` khud start ho jata hai, aur adhoora download agli dafa wahin se
+resume hota hai.
+
+Terminal se dekhna ho to (optional):
 
 ```bash
+npm run setup            # dependencies + app (app khud download karta hai)
 npm run local:status     # kya already mojood hai (size ke sath)
-npm run local:setup      # baqi download + unpack (resume hota hai)
+npm run local:setup      # sirf download + unpack, terminal progress ke sath
 ```
 
 Windows par total **~2.1 GB** (Electron shell ke sath installer ~2.3 GB):
@@ -45,16 +55,18 @@ script fail ho jata hai (aadhi/corrupt file kabhi install nahi hoti).
 | --- | --- | --- |
 | Brain order | `assets/js/brain.js` | skills → built-in mind → **offline brain (local pack)** → cloud worker → remote engine → local core |
 | Engine client | `assets/js/local-engine.js` | `127.0.0.1:8787` se baat; PC app mein request main process se jati hai (CORS nahi) |
-| Engine control | `pc.js` | `local_pack_status`, `local_engine_start`, `local_engine_stop`, `local_engine_status`, `local_ask`, `tts_local` |
+| Engine control | `pc.js` | `local_brain_info`, `local_pack_install`, `local_pack_status`, `local_engine_start`, `local_engine_stop`, `local_engine_status`, `local_ask`, `tts_local` |
+| Installer | `local-ai/installer.mjs` | ek hi downloader: app (`pc.js`) aur CLI (`scripts/local-ai-setup.mjs`) dono isay use karte hain |
+| Auto boot | `main.js` | app khulte hi pack check → download → engine start (koi command nahi) |
 | Voice | `assets/js/voice.js` | studio voice fail ho jaye to Piper se bolta hai (offline) |
 | Cards | `assets/js/skills.js` | **LOCAL PACK** (status) · **LOCAL BRAIN** (model load) |
 
 PC app mein:
 
-1. `npm run local:setup` (ek dafa)
-2. `npm start`
-3. bolein **"local pack status"** → report, phir **"start local brain"** → model load
-4. uske baad koi bhi sawal — status line par `SYS · offline brain` likha aayega
+1. `npm start` (ya installed app / `setup.cmd`)
+2. bas — pack khud download hota hai, model khud load hota hai, status line par
+   `SYS · offline brain` aa jata hai
+3. chahein to **"local pack status"** bolein → report; **"start local brain"** se foran load
 
 Engine band karna ho to `local_engine_stop` tool (ya app band kar dein).
 
