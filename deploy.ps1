@@ -44,5 +44,5 @@ if ($LASTEXITCODE -ne 0) {
 
 Write-Host ""
 Write-Host "[OK] Deploy ho gaya. Check karein:" -ForegroundColor Green
-Write-Host "     https://seas-ai-agent.pages.dev/"
-Write-Host "     https://seas-ai-agent.pages.dev/api/status"
+Write-Host "     https://seas-ai-local.syedarida1673.workers.dev/"
+Write-Host "     https://seas-ai-local.syedarida1673.workers.dev/api/status"

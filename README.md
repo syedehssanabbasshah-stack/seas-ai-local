@@ -105,7 +105,7 @@ publish there is in the PC app too — no reinstall. The app asks `version.json`
 reloads the window as soon as the build changes. `cloud.json` holds the address:
 
 ```json
-{ "url": "https://seas-ai-agent.pages.dev/", "clearCache": true }
+{ "url": "https://seas-ai-local.syedarida1673.workers.dev/", "clearCache": true }
 ```
 
 With a `url` the app clears the HTTP cache and loads it, so a fresh deploy is never hidden behind a
@@ -182,7 +182,7 @@ repository secrets under **Settings → Secrets and variables → Actions**:
 
 The workflow runs `npm run web:build` (Node only, no Electron download) and then
 `wrangler pages deploy dist-web --project-name=seas-ai-agent --branch=main`, so
-`https://seas-ai-agent.pages.dev/` always matches `main`.
+`https://seas-ai-local.syedarida1673.workers.dev/` always matches `main`.
 
 Only the page and `_worker.js` live in the cloud. The ~2 GB GGUF model, `llama-server` and Piper
 cannot run on Cloudflare, so they stay on the PC: the app asks the local engine on

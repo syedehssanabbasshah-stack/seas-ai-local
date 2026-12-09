@@ -9,7 +9,7 @@
 
 import { idToken } from './auth.js';
 
-const FALLBACK = 'https://seas-ai-agent.pages.dev';
+const FALLBACK = 'https://seas-ai-local.syedarida1673.workers.dev';
 
 /** The signed-in Google ID token rides along when login is enforced. */
 const authHeaders = () => {

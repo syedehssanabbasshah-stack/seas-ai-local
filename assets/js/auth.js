@@ -13,7 +13,7 @@ export const auth = {
   allowed: true,
   checked: false,
   portal: false,
-  cfg: { requireLogin: false, portalUrl: '', live: true },
+  cfg: { requireLogin: false, portalUrl: '', googleClientId: '', live: true },
   base: '',
   onChange: null,
 };
@@ -79,6 +79,10 @@ function paint() {
   }
   const mail = document.querySelector('#acctMail');
   if (mail) mail.textContent = auth.user?.email || '—';
+  const nameRow = document.querySelector('#acctName');
+  if (nameRow) nameRow.textContent = auth.user ? auth.user.name || auth.user.email : '—';
+  const idRow = document.querySelector('#acctId');
+  if (idRow) idRow.textContent = auth.user?.id || '—';
   document.querySelector('#acctSignIn')?.classList.toggle('is-hidden', signedIn());
   document.querySelector('#acctSignOut')?.classList.toggle('is-hidden', !signedIn());
 
@@ -104,18 +108,85 @@ export function signInUrl() {
   return base ? `${base}/access?mode=signin` : '';
 }
 
-function mountButton() {
+/* Google Identity Services: the account already open in the browser signs in
+   with one click. The verified email becomes this app's profile. */
+const GIS_SRC = 'https://accounts.google.com/gsi/client';
+let gisLoading = null;
+
+function loadGis() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (gisLoading) return gisLoading;
+  gisLoading = new Promise((resolve, reject) => {
+    const s = document.createElement('script');
+    s.src = GIS_SRC;
+    s.async = true;
+    s.defer = true;
+    s.onload = () => resolve();
+    s.onerror = () => reject(new Error('Google script load nahi hua.'));
+    document.head.appendChild(s);
+  });
+  return gisLoading;
+}
+
+async function googleSignIn(credential) {
+  const res = await fetch(`${auth.base}/api/auth/google`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ credential }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.ok === false) throw new Error(data.error || 'Google sign-in nahi ho saka.');
+  // The portal session becomes the app session, and the app opens signed in.
+  location.href = `${auth.base}/api/sso/start`;
+}
+
+async function mountButton() {
   const holder = document.querySelector('#googleBtn');
   if (!holder) return;
   holder.innerHTML = '';
   const url = signInUrl();
+  const clientId = String(auth.cfg.googleClientId || '');
+
+  if (clientId) {
+    const box = document.createElement('div');
+    box.style.cssText = 'display:flex;justify-content:center;min-height:44px';
+    holder.appendChild(box);
+    try {
+      await loadGis();
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: async (resp) => {
+          if (!resp?.credential) return;
+          note('Google account check ho raha hai…', 'info');
+          try {
+            await googleSignIn(resp.credential);
+          } catch (err) {
+            note(err.message, 'error');
+          }
+        },
+      });
+      window.google.accounts.id.renderButton(box, {
+        type: 'standard',
+        theme: 'filled_black',
+        size: 'large',
+        text: 'continue_with',
+        shape: 'pill',
+        logo_alignment: 'left',
+        width: 300,
+      });
+    } catch {
+      note('Google button load nahi hua — email ya password se sign in karein.', 'warn');
+    }
+  }
+
   if (!url) {
     note('Sign-in link abhi ban nahi raha. Support se rabta karein.', 'warn');
     return;
   }
   const a = document.createElement('a');
   a.href = url;
-  a.textContent = 'Sign in';
+  a.textContent = clientId ? 'Email ya password se sign in' : 'Google ya email se sign in';
   a.className = 'solid-btn';
   a.style.cssText =
     'display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 22px;border-radius:999px;text-decoration:none;background:#f4f4f5;color:#09090b;font-weight:600;font-size:13.5px';
@@ -123,7 +194,9 @@ function mountButton() {
   note(
     auth.cfg.live === false
       ? 'Server jawab nahi de raha — Cloudflare par naya deployment karein.'
-      : 'Email aur password se sign in karein — approve hone par app khud khul jata hai.',
+      : clientId
+        ? 'Google account se sign in karein, ya email aur password use karein.'
+        : 'Email aur password se sign in karein — approve hone par app khud khul jata hai.',
     auth.cfg.live === false ? 'warn' : 'info',
   );
 }
@@ -149,7 +222,9 @@ async function verify() {
       auth.allowed = data.allowed !== false;
       auth.admin = Boolean(data.admin);
       auth.portal = true;
-      auth.user = data.email ? { name: data.name || '', email: data.email, picture: '' } : null;
+      auth.user = data.email
+        ? { name: data.name || '', email: data.email, id: data.id || '', plan: data.plan || '', picture: '' }
+        : null;
       auth.checked = true;
       paint();
       return Boolean(auth.user) && auth.allowed;
@@ -206,6 +281,7 @@ export async function initAuth({ base = '', cfg, onChange } = {}) {
   auth.cfg = {
     requireLogin: Boolean(cfg?.requireLogin),
     portalUrl: String(cfg?.portalUrl || ''),
+    googleClientId: String(cfg?.googleClientId || ''),
     live: cfg?.live !== false,
   };
   auth.base = base;

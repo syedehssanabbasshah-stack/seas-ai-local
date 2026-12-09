@@ -1014,6 +1014,9 @@ html[dir="rtl"] .st-curbar-note { border-left: 0; border-right: 1px solid rgba(2
 .au-provider:hover { background: rgba(255,255,255,.08); border-color: rgba(255,255,255,.26); }
 .au-provider-slot { display: flex; justify-content: center; }
 .au-provider-slot:empty { display: none; }
+.au-google { display: flex; justify-content: center; margin: 2px 0 12px; }
+.au-google:empty { display: none; }
+.au-googlenote { margin: 0; font-size: 12.5px; color: #8a93a6; line-height: 1.55; text-align: center; }
 .au-prov-note { font-size: 12.5px; color: #8a93a6; margin: 2px 0 0; line-height: 1.55; }
 .au-or { display: flex; align-items: center; gap: 12px; margin: 4px 0 2px; color: #7d8698; font-size: 11px; letter-spacing: .14em; }
 .au-or::before, .au-or::after { content: ''; height: 1px; flex: 1; background: rgba(255,255,255,.12); }

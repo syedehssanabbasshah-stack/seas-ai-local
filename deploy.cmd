@@ -52,7 +52,7 @@ if errorlevel 1 (
 
 echo.
 echo [OK] Deploy ho gaya. Check karein:
-echo      https://seas-ai-agent.pages.dev/
-echo      https://seas-ai-agent.pages.dev/api/status
+echo      https://seas-ai-local.syedarida1673.workers.dev/
+echo      https://seas-ai-local.syedarida1673.workers.dev/api/status
 echo.
 pause

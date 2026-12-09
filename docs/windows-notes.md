@@ -49,7 +49,7 @@ What to expect:
 
 Use a build Windows already trusts:
 
-- **Web app (nothing to install):** https://seas-ai-agent.pages.dev/
+- **Web app (nothing to install):** https://seas-ai-local.syedarida1673.workers.dev/
 - **From source:** `npm install` then `npm start` in the repo — Electron is signed by
   GitHub/Microsoft tooling, so nothing is blocked.
 

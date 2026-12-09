@@ -42,7 +42,7 @@ const USER_COOKIE = 'sp';
 const OTP_TTL = 10 * 60;
 const ADMIN_TTL = 15 * 60; // admin console: 15 minutes of inactivity, then sign-in again
 const FALLBACK_OWNER = 'syedehssanabbasshah@gmail.com';
-const FALLBACK_AI = 'https://seas-ai-agent.pages.dev';
+const FALLBACK_AI = 'https://seas-ai-local.syedarida1673.workers.dev';
 const ADMIN_PATH = '/panel-9f4c';
 const SSO_TTL = 180;
 const DEVICE_TTL = 30 * 24 * 3600;
@@ -223,7 +223,9 @@ async function emailSignin(env, email, name, provider) {
       name: name || email.split('@')[0],
       email,
       plan: 'Founder',
-      status: 'pending',
+      // A proven Google email opens the app at once; the email + password
+      // sign-up still waits for the owner's approval.
+      status: provider === 'google' ? 'active' : 'pending',
       role: 'member',
       joined: new Date().toISOString(),
       lastLogin: new Date().toISOString(),

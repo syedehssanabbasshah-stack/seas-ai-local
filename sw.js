@@ -1,7 +1,7 @@
 /* Seas AI service worker — network first.
    A Cloudflare deploy must show up in the app at once: every file comes from
    the network, and the cache is only a fallback for offline use. */
-const V = 'seas-v10', SHELL = ['./', 'manifest.webmanifest'];
+const V = 'seas-v11', SHELL = ['./', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).catch(() => {}).then(() => self.skipWaiting()));

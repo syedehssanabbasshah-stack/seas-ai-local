@@ -767,7 +767,7 @@ async function siteConfig(req, env) {
 async function whoami(req, env) {
   const user = await currentUser(req, env)
   if (!user) return json(req, env, { error: 'Sign in zaroori hai. Access portal se sign in karein.', need_login: true }, 401)
-  if (!user.sub) return json(req, env, { ok: true, email: user.email, name: user.name, id: user.id || '', admin: false, allowed: true, via: 'portal' })
+  if (!user.sub) return json(req, env, { ok: true, email: user.email, name: user.name, id: user.id || '', plan: user.plan || '', admin: false, allowed: true, via: 'portal' })
   const cfg = await readCfg(env), admins = adminsFor(env, cfg), allow = emailList(cfg.auth && cfg.auth.allowedEmails)
   const allowed = !(cfg.auth && cfg.auth.requireLogin) || !allow.length || allow.includes(user.email) || admins.includes(user.email)
   return json(req, env, { ok: true, email: user.email, name: user.name, admin: admins.includes(user.email), allowed })

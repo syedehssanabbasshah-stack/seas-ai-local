@@ -53,8 +53,8 @@ export async function loadSite() {
   } catch {
     /* no cloud.json (web build) */
   }
-  if (!/^https?:$/.test(location.protocol) && !bases.includes('https://seas-ai-agent.pages.dev')) {
-    bases.push('https://seas-ai-agent.pages.dev');
+  if (!/^https?:$/.test(location.protocol) && !bases.includes('https://seas-ai-local.syedarida1673.workers.dev')) {
+    bases.push('https://seas-ai-local.syedarida1673.workers.dev');
   }
 
   for (const base of bases) {

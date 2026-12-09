@@ -165,9 +165,78 @@
     emailInput.addEventListener('change', keep);
   }
 
+  /* "Continue with Google": one click with the account already open in the
+     browser. The verified email becomes the member's Seas AI profile. */
+  const GIS_SRC = 'https://accounts.google.com/gsi/client';
+  let gisLoading = null;
+  function loadGis() {
+    if (window.google && window.google.accounts && window.google.accounts.id) return Promise.resolve();
+    if (gisLoading) return gisLoading;
+    gisLoading = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = GIS_SRC;
+      s.async = true;
+      s.defer = true;
+      s.onload = () => resolve();
+      s.onerror = () => reject(new Error('Google script load nahi hua.'));
+      document.head.appendChild(s);
+    });
+    return gisLoading;
+  }
+
+  async function initGoogleSignIn() {
+    const host = $('#googleHost');
+    if (!host) return;
+    let info = {};
+    try {
+      info = await api('/api/auth/providers');
+    } catch {
+      info = {};
+    }
+    if (!info.google || !info.googleClientId) {
+      host.innerHTML = '<p class="au-googlenote">Google sign-in abhi set nahi hua — email aur password se sign in karein.</p>';
+      return;
+    }
+    try {
+      await loadGis();
+    } catch {
+      host.innerHTML = '<p class="au-googlenote">Google button load nahi hua — email aur password se sign in karein.</p>';
+      return;
+    }
+    const btn = document.createElement('div');
+    host.appendChild(btn);
+    window.google.accounts.id.initialize({
+      client_id: info.googleClientId,
+      callback: async (resp) => {
+        if (!resp || !resp.credential) return;
+        const alertHost = $('#signinAlert');
+        hideAlert(alertHost);
+        host.innerHTML = '<p class="au-googlenote">Google account check ho raha hai…</p>';
+        try {
+          await api('/api/auth/google', { method: 'POST', body: { credential: resp.credential } });
+          location.replace('/api/sso/start');
+        } catch (err) {
+          alertBox(alertHost, err.message);
+          host.innerHTML = '';
+          host.appendChild(btn);
+        }
+      },
+    });
+    window.google.accounts.id.renderButton(btn, {
+      type: 'standard',
+      theme: 'filled_black',
+      size: 'large',
+      text: 'continue_with',
+      shape: 'pill',
+      logo_alignment: 'left',
+      width: 300,
+    });
+  }
+
   async function initAccess() {
     bindTabs();
     initAuthUi();
+    initGoogleSignIn();
     try {
       await api('/api/me');
       location.replace('/dashboard');

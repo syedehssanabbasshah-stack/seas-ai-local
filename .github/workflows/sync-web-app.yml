@@ -11,7 +11,7 @@ on:
       url:
         description: Page to copy
         required: false
-        default: https://seas-ai-agent.pages.dev/
+        default: https://seas-ai-local.syedarida1673.workers.dev/
 
 permissions:
   contents: write
@@ -24,7 +24,7 @@ jobs:
 
       - name: Download the published page
         env:
-          URL: ${{ inputs.url || 'https://seas-ai-agent.pages.dev/' }}
+          URL: ${{ inputs.url || 'https://seas-ai-local.syedarida1673.workers.dev/' }}
         run: |
           curl -fsSL "$URL" -o index.html
           python3 - <<'PY'
