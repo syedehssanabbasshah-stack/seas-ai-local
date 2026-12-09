@@ -140,11 +140,11 @@ id = "a1b2c3d4e5f6..."
 ```
 
 1. Cloudflare dashboard kholein → Storage & Databases → KV → Create namespace (`seas-portal`).
-2. Apne Worker → Settings → Bindings → Add → KV namespace → Variable name: `PORTAL` → wohi namespace → Save.
+2. Jo `id` mile usay `wrangler.toml` ke `[[kv_namespaces]]` block mein rakhein (`binding = "PORTAL"`).
 3. Deploy karein.
 
-`wrangler.toml` mein KV block na dalein. Dashboard ki binding har deploy par barqarar rehti hai.
-`wrangler.toml` mein dalne se wo dashboard ki binding ko replace kar sakti hai.
+KV binding `wrangler.toml` mein hi rahe. Sirf dashboard mein rakhne se agli deploy usay hata deti hai.
+Variables aur secrets dashboard mein rakhein: `keep_vars = true` unhein barqarar rakhta hai.
 
 ---
 

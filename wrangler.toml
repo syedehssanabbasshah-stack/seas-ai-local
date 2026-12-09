@@ -9,15 +9,18 @@
 # The worker serves every file itself (they are gzipped inside _worker.js), so no
 # assets directory is needed. Nothing else has to be set.
 #
-# IMPORTANT: no bindings and no [vars] in this file.
+# Bindings: `wrangler deploy` sends this file as the full binding list. A KV binding that is
+# only in the dashboard gets removed by the next deploy, so PORTAL must stay here.
 #
-# KV namespace PORTAL, GOOGLE_CLIENT_ID and every other variable are added by hand in the
-# Cloudflare dashboard (Worker → Settings → Bindings / Variables and Secrets). Do not add
-# them here. A deploy from this file would replace them and the portal would lose storage.
+# Variables: keep_vars = true keeps the variables and secrets that are set in the dashboard
+# (GOOGLE_CLIENT_ID, GEMINI_API_KEY, ...). Do not add them here.
 #
 name = "seas-ai-agent"
 main = "dist-web/_worker.js"
 compatibility_date = "2026-01-01"
+
+# Keep the dashboard variables and secrets on every deploy.
+keep_vars = true
 
 [build]
 command = "node scripts/web-build.mjs"
@@ -25,8 +28,10 @@ command = "node scripts/web-build.mjs"
 [observability]
 enabled = true
 
-# Do not uncomment these. Add them in the dashboard instead:
-#   [[kv_namespaces]]  binding = "PORTAL"
-#   [vars]             GOOGLE_CLIENT_ID, GEMINI_API_KEY, ...
-#
-# Secrets stay in Worker → Settings → Variables and Secrets.
+# Member database (portal accounts). Must stay here, see the note above.
+[[kv_namespaces]]
+binding = "PORTAL"
+id = "7deb903575d34a45b63aeff3cd22cf07"
+
+# Do not add [vars] here. Variables and secrets stay in the dashboard:
+# Worker → Settings → Variables and Secrets (GOOGLE_CLIENT_ID, GEMINI_API_KEY, ...).

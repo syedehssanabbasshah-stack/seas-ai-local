@@ -188,10 +188,10 @@ Only the page and `_worker.js` live in the cloud. The ~2 GB GGUF model, `llama-s
 cannot run on Cloudflare, so they stay on the PC: the app asks the local engine on
 `127.0.0.1:8787` first and falls back to the cloud brain when it is not running.
 
-> **Members need one KV namespace.** In the dashboard open the Worker → **Settings → Bindings →
-> Add → KV namespace** and name it `PORTAL`. Add it only there, not in `wrangler.toml`: the
-> dashboard binding stays on every deploy. Without it the portal says that one KV namespace is
-> missing.
+> **Members need one KV namespace.** Create it as `seas-portal` and keep it in `wrangler.toml`
+> under `[[kv_namespaces]]` as `PORTAL`. `wrangler deploy` sends this file as the full binding
+> list, so a KV binding that is only in the dashboard is removed by the next deploy. Variables
+> and secrets are different: `keep_vars = true` keeps the dashboard ones.
 
 Or unzip the release's Cloudflare zip and use **Create deployment → Upload assets**. Cloudflare
 does not accept a zip directly: unzip it first.
