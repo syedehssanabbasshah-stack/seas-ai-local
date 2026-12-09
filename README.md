@@ -156,13 +156,17 @@ npm run web:preview   # http://localhost:3002 to check it
 npm run web:zip       # → dist-cloudflare/Seas-AI-Cloudflare-<version>.zip
 ```
 
-Then either connect the repo in the dashboard — build command `npm run web:build`, output
-directory `dist-web` — or deploy from a machine:
+Then deploy from a machine — either as a **Worker** or to **Pages**:
 
 ```bash
-npm run deploy        # build + upload in one step
-npx wrangler pages deploy dist-web --project-name seas-ai-agent
+npm run deploy:worker  # build + `wrangler deploy` (Worker, one entry point)
+npm run deploy         # build + `wrangler pages deploy` (Pages, uploads dist-web)
 ```
+
+`wrangler.toml` is a Worker config: `main = "dist-web/_worker.js"` and
+`[build] command = "node scripts/web-build.mjs"`. So the one file that holds the app and the
+access portal is the entry point, and `npx wrangler deploy` works — from Cloudflare's Git build
+too, which is why a push now deploys on its own.
 
 On Windows, `deploy.cmd` (or `deploy.ps1`) does the same: check Node, log in, build, upload.
 
@@ -184,11 +188,10 @@ Only the page and `_worker.js` live in the cloud. The ~2 GB GGUF model, `llama-s
 cannot run on Cloudflare, so they stay on the PC: the app asks the local engine on
 `127.0.0.1:8787` first and falls back to the cloud brain when it is not running.
 
-> **Do not run `npx wrangler deploy`.** It is the Worker command, and because this project has
-> only a Pages build folder (`dist-web`), Wrangler warns that you are deploying a Pages project,
-> and after you answer *yes* it fails with
-> `Missing entry-point to Worker script or to assets directory`. Use `npm run deploy`,
-> `npm run web:deploy` or the `wrangler pages deploy` command above.
+> **Members need one KV namespace.** In the dashboard open the Worker → **Settings → Bindings →
+> Add → KV namespace**, or run `npx wrangler kv namespace create seas-portal` and paste the `id`
+> into the `[[kv_namespaces]]` block of `wrangler.toml` (`binding = "PORTAL"`). Without it the
+> portal says that one KV namespace is missing.
 
 Or unzip the release's Cloudflare zip and use **Create deployment → Upload assets**. Cloudflare
 does not accept a zip directly: unzip it first.
@@ -271,7 +274,7 @@ scripts/web-build.mjs   collects the app + worker + icons into dist-web/ for Clo
 scripts/cloudflare-zip.mjs  packs dist-web/ into dist-cloudflare/Seas-AI-Cloudflare-<version>.zip
 web/_headers            Cloudflare Pages headers (no-cache HTML, cached assets)
 web/_redirects          serves the SVG icon for the icon paths the page asks for
-wrangler.toml           Cloudflare Pages project config (output: dist-web)
+wrangler.toml           Cloudflare Worker config (entry: dist-web/_worker.js)
 assets/js, assets/css   the modular shell — mark.js is the Mark LVII pack (wake word, routines, tasks)
 .github/workflows/      installers + release, the Cloudflare zip, and the page sync
 ```

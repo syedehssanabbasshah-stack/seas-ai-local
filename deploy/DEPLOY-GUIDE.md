@@ -3,9 +3,9 @@
 > ⚠️ **Yeh folder ab sirf launcher hai.** Site Cloudflare **Pages** project `seas-ai-agent`
 > par jati hai, is liye deploy ka sahi tareeqa hai: repo root se `npm run deploy`
 > (ya yahan `deploy.cmd` / `deploy.ps1`, jo wahi command chalate hain).
-> **`npx wrangler deploy` nahi chalayein** — woh Workers ka command hai aur
-> `Missing entry-point to Worker script or to assets directory` deta hai.
-> Sahi command: `npx wrangler pages deploy dist-web --project-name seas-ai-agent`
+> Worker par deploy: `npm run deploy:worker` (ya `npx wrangler deploy`) — `wrangler.toml` mein
+> entry point `dist-web/_worker.js` set hai, is liye yeh ab kaam karta hai.
+> Pages par deploy: `npx wrangler pages deploy dist-web --project-name seas-ai-agent`
 
 Yeh folder **poora** Cloudflare par chalta hai: Seas AI app + access portal (`/access`),
 member dashboard (`/dashboard`) aur chhupa admin console (`/panel-9f4c/`).

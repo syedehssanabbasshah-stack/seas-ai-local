@@ -24,6 +24,8 @@
     "web:preview": "python3 -m http.server 3002 --directory dist-web --bind 0.0.0.0",
     "web:deploy": "npx --yes wrangler pages deploy dist-web --project-name seas-ai-agent",
     "deploy": "npm run web:build && npm run web:deploy",
+    "deploy:worker": "npm run web:build && npx --yes wrangler deploy",
+    "deploy:dry": "npx --yes wrangler deploy --dry-run --outdir .worker-dry",
     "portal:build": "node scripts/portal-build.mjs",
     "portal:zip": "npm run portal:build && node scripts/portal-zip.mjs",
     "portal:single": "node scripts/portal-single.mjs",

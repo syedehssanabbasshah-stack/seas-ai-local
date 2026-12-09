@@ -37,8 +37,8 @@ Write-Host "[3/3] Upload to Cloudflare Pages (project: seas-ai-agent):"
 npm run web:deploy
 if ($LASTEXITCODE -ne 0) {
   Write-Host "[X] Deploy fail hua." -ForegroundColor Red
-  Write-Host "    Yaad rahe: yahan 'npx wrangler deploy' nahi chalana - yeh Pages project hai,"
-  Write-Host "    is liye 'npx wrangler pages deploy dist-web --project-name seas-ai-agent' chalta hai."
+  Write-Host "    Worker par deploy karna ho to: npm run deploy:worker"
+  Write-Host "    Pages par deploy karna ho to: npm run web:deploy"
   exit 1
 }
 

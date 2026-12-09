@@ -44,8 +44,8 @@ call npm run web:deploy
 if errorlevel 1 (
   echo.
   echo [X] Deploy fail hua. Upar wala error dekhein.
-  echo     Yaad rahe: yahan "npx wrangler deploy" nahi chalana - yeh Pages project hai,
-  echo     is liye "npx wrangler pages deploy dist-web --project-name seas-ai-agent" chalta hai.
+  echo     Worker par deploy karna ho to: npm run deploy:worker
+  echo     Pages par deploy karna ho to: npm run web:deploy
   pause
   exit /b 1
 )
