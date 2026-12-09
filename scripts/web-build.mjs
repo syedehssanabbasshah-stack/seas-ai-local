@@ -6,6 +6,7 @@
    /api/brain (chat), /api/tool/tts (the character's voice), stt, news, search,
    image, youtube — the whole Cloudflare Worker that the desktop app talks to. */
 
+import { execFileSync } from 'node:child_process';
 import { cpSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +42,18 @@ for (const file of deployFiles) {
    and reload as soon as a new build is published. */
 const build = `${pkg.version}-${Date.now().toString(36)}`;
 writeFileSync(join(out, 'version.json'), JSON.stringify({ version: pkg.version, build }, null, 2));
+
+/* A site without the portal cannot be signed into: /access, /dashboard and
+   /api/signin must answer beside the app. app-single.mjs merges the portal
+   into the same worker, so the deployed folder, its zip and the desktop app
+   all show one complete site. It calls this script again, so the round trip
+   is cut with SEAS_SKIP_WEB. */
+if (process.env.SEAS_SKIP_WEB !== '1') {
+  execFileSync(process.execPath, [join(root, 'scripts', 'app-single.mjs')], {
+    stdio: 'inherit',
+    env: { ...process.env, SEAS_SKIP_WEB: '1' },
+  });
+}
 
 const size = (file) => `${(statSync(join(out, file)).size / 1024).toFixed(1)} KB`;
 console.log(`web build → dist-web  (index.html ${size('index.html')}, _worker.js ${size('_worker.js')}, build ${build})`);

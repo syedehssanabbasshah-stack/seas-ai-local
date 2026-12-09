@@ -45,7 +45,10 @@ function note(message, kind = 'info') {
 
 function paint() {
   const required = loginRequired();
-  const locked = required && !signedIn();
+  // A built-in copy of the app has no worker of its own: a gate there could
+  // never be passed, so the app opens and the cloud page takes over when it
+  // answers again.
+  const locked = required && auth.cfg.live !== false && !signedIn();
   document.body.classList.toggle('is-locked', locked);
   const gate = document.querySelector('#gate');
   // Before the first check resolves the shell stays locked but the gate card is
@@ -210,6 +213,11 @@ export async function initAuth({ base = '', cfg, onChange } = {}) {
   paint();
 
   if (!loginRequired()) return;
+  if (auth.cfg.live === false) {
+    auth.checked = true;
+    paint();
+    return;
+  }
   const ok = await verify();
   if (!ok) await openGate();
 

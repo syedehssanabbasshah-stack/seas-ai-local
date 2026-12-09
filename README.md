@@ -101,14 +101,16 @@ workflow then signs `Seas AI.exe` and the installer automatically.
 ## Cloudflare Pages → one UI for web and desktop
 
 The site is what ships to Cloudflare, and the desktop app **loads that page**, so anything you
-publish there is in the PC app on the next launch. `cloud.json` holds the address:
+publish there is in the PC app too — no reinstall. The app asks `version.json` every 30 seconds and
+reloads the window as soon as the build changes. `cloud.json` holds the address:
 
 ```json
 { "url": "https://seas-ai-agent.pages.dev/", "clearCache": true }
 ```
 
 With a `url` the app clears the HTTP cache and loads it, so a fresh deploy is never hidden behind a
-stale file. With an empty `url`, `npm start -- --local`, or the site being unreachable, the app
+stale file. The build also carries the access portal (`/access`, `/api/signin`), so the sign-in
+screen in the PC app really opens the form. With an empty `url`, `npm start -- --local`, or the site being unreachable, the app
 opens its bundled copy instead. Only the bundled origin and the configured cloud origin keep the
 window controls and the desktop toolkit.
 

@@ -1,7 +1,7 @@
 {
   "name": "seas-ai-desktop",
   "productName": "Seas AI",
-  "version": "4.2.1",
+  "version": "4.2.2",
   "description": "Seas AI — desktop personal assistant shell (Electron wrapper)",
   "author": "Seas AI",
   "main": "main.js",

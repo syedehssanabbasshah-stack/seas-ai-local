@@ -1837,6 +1837,20 @@ async function watchBuild() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) check();
   });
+
+  /* A new service worker claims the page right after a deploy. Reload once so
+     the new modules load instead of the old cached ones. */
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      try {
+        if (sessionStorage.getItem('seas.sw.reload')) return;
+        sessionStorage.setItem('seas.sw.reload', '1');
+      } catch {
+        return;
+      }
+      location.reload();
+    });
+  }
 }
 
 /* go */

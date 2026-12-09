@@ -37,8 +37,12 @@ const must = (cond, msg) => {
   }
 };
 
-/* ── 1. fresh website build, then collect every file it serves ───────────── */
-execFileSync(process.execPath, [join(root, 'scripts', 'web-build.mjs')], { stdio: 'inherit' });
+/* ── 1. fresh website build, then collect every file it serves ─────────────
+   web-build.mjs calls this script again to complete the same folder, so a
+   second nested build is skipped with SEAS_SKIP_WEB. */
+if (process.env.SEAS_SKIP_WEB !== '1') {
+  execFileSync(process.execPath, [join(root, 'scripts', 'web-build.mjs')], { stdio: 'inherit' });
+}
 
 const skip = new Set(['_worker.js', '_headers', '_redirects']);
 
@@ -538,6 +542,11 @@ ${router}`;
 await rm(outDir, { recursive: true, force: true });
 await mkdir(outDir, { recursive: true });
 await writeFile(join(outDir, '_worker.js'), singleFile);
+
+/* The Pages folder itself becomes complete: the sign-in portal and its APIs
+   live in this same worker, so uploading dist-web (or its zip) gives a site
+   where /access and /api/signin really answer instead of the app page. */
+await writeFile(join(webDir, '_worker.js'), singleFile);
 
 await mkdir(zipDir, { recursive: true });
 const zipPath = join(zipDir, `Seas-AI-One-File-${pkg.version}.zip`);

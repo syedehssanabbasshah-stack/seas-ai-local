@@ -196,26 +196,53 @@ async function serveFile(request) {
 /* A cloud build is only trusted once it publishes version.json — the marker the
    live update loop reads. An older deployment without it is skipped, so the
    bundled UI of this installer is shown instead of a stale page. */
-async function cloudBuildReady() {
-  if (!CLOUD_ENTRY) return false;
+async function cloudBuild() {
+  if (!CLOUD_ENTRY) return null;
   try {
-    const probe = new URL('version.json', CLOUD_ENTRY).toString();
+    const probe = new URL(`version.json?t=${Date.now()}`, CLOUD_ENTRY).toString();
     const res = await net.fetch(probe, { headers: { 'cache-control': 'no-cache' } });
-    if (!res.ok) return false;
+    if (!res.ok) return null;
     const data = await res.json();
-    return Boolean(data && data.version);
+    if (!data || !data.build) return null;
+    return { version: String(data.version || ''), build: String(data.build) };
   } catch (error) {
     console.error(`[seas] cloud build check failed: ${error?.message || error}`);
-    return false;
+    return null;
   }
 }
 
+/* The build the window shows now. '' means the bundled copy is on screen. */
+let shellBuild = '';
+let shellOnCloud = false;
+let shellTimer = null;
+let lastShellCheck = 0;
+
+async function clearShellCaches() {
+  try {
+    await session.defaultSession.clearCache();
+  } catch {
+    /* best effort */
+  }
+  try {
+    await session.defaultSession.clearStorageData({ storages: ['cachestorage'] });
+  } catch {
+    /* older Electron keeps only the page cache */
+  }
+}
+
+async function showCloud(win, build) {
+  await clearShellCaches();
+  shellBuild = build.build;
+  shellOnCloud = true;
+  await win.loadURL(CLOUD_ENTRY);
+  console.log(`[seas] UI loaded from cloud: ${CLOUD_ENTRY} (${build.build})`);
+}
+
 async function loadShell(win) {
-  if (CLOUD_ENTRY && (await cloudBuildReady())) {
+  const build = CLOUD_ENTRY ? await cloudBuild() : null;
+  if (build) {
     try {
-      if (CLOUD.clearCache) await session.defaultSession.clearCache();
-      await win.loadURL(CLOUD_ENTRY);
-      console.log(`[seas] UI loaded from cloud: ${CLOUD_ENTRY}`);
+      await showCloud(win, build);
       return;
     } catch (error) {
       console.error(`[seas] cloud UI unreachable, using bundled files: ${error?.message || error}`);
@@ -223,7 +250,37 @@ async function loadShell(win) {
   } else if (CLOUD_ENTRY) {
     console.log('[seas] cloud build has no version.json yet — using bundled files');
   }
+  shellBuild = '';
+  shellOnCloud = false;
   await win.loadURL(LOCAL_ENTRY);
+}
+
+const SHELL_CHECK_MS = 30000;
+
+/* Cloudflare is the source of the interface. Every 30 seconds the shell asks
+   version.json which build the site serves: a new deploy reloads the window
+   into the new files, and a bundled copy switches to the cloud as soon as the
+   cloud answers again. No reinstall is needed after a deploy. */
+async function checkShellUpdate() {
+  if (!CLOUD_ENTRY || !mainWindow || mainWindow.isDestroyed()) return;
+  if (Date.now() - lastShellCheck < 8000) return;
+  lastShellCheck = Date.now();
+  const build = await cloudBuild();
+  if (!build) return;
+  if (shellOnCloud && build.build === shellBuild) return;
+  try {
+    console.log(`[seas] new cloud build ${build.build} — reloading the window`);
+    await showCloud(mainWindow, build);
+  } catch (error) {
+    console.error(`[seas] update reload failed: ${error?.message || error}`);
+  }
+}
+
+function watchShellUpdates() {
+  if (shellTimer) clearInterval(shellTimer);
+  shellTimer = setInterval(checkShellUpdate, SHELL_CHECK_MS);
+  if (typeof shellTimer.unref === 'function') shellTimer.unref();
+  setTimeout(checkShellUpdate, 15000);
 }
 
 /* ───────────────────── push-to-talk ───────────────────── */
@@ -310,6 +367,7 @@ function createWindow() {
   });
 
   mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.on('focus', () => checkShellUpdate());
   mainWindow.on('maximize', () => sendMaximized(mainWindow, true));
   mainWindow.on('unmaximize', () => sendMaximized(mainWindow, false));
   mainWindow.on('closed', () => {
@@ -501,6 +559,8 @@ if (!app.requestSingleInstanceLock()) {
     registerPushToTalk();
     console.log(`[seas] UI source: ${CLOUD_ENTRY || 'bundled files'}`);
     createWindow();
+    /* The window reloads itself when Cloudflare publishes a new build. */
+    watchShellUpdates();
     /* The download starts after the window is up, so the interface is never
        held back by 2 GB of weights. */
     setTimeout(watchLocalBrain, 1500);
