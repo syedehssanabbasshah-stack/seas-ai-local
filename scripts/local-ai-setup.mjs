@@ -18,9 +18,14 @@
    would rather watch the progress in a terminal.
    ══════════════════════════════════════════════ */
 
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GB, MB, hasModel, installPack, packSummary } from '../local-ai/installer.mjs';
+
+/* The app and this script must write to one folder, or the 2 GB model is
+   downloaded twice. paths.cjs is the single source of that rule. */
+const { resolvePackDir } = createRequire(import.meta.url)('../local-ai/paths.cjs');
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -30,7 +35,9 @@ const value = (name, fallback = '') => {
   return i >= 0 && args[i + 1] ? args[i + 1] : fallback;
 };
 
-const DIR = resolve(value('--dir', process.env.SEAS_LOCAL_AI || join(root, 'local-ai')));
+const DIR = value('--dir')
+  ? resolve(value('--dir'))
+  : resolvePackDir([join(root, 'local-ai')]);
 const MANIFEST = join(root, 'local-ai', 'manifest.json');
 
 const only = value('--only', '')

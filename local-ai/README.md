@@ -76,6 +76,11 @@ Engine band karna ho to `local_engine_stop` tool (ya app band kar dein).
   par chalta rehta hai — kuch block nahi hota.
 - Port badalna ho to `manifest.json` ka `port` + `assets/js/local-engine.js` ka
   `LOCAL_PORT` + `pc.js` ka `LOCAL_PORT` same rakhein.
+- Pack ka folder app aur `npm run local:setup` dono ke liye ek hi hai
+  (`local-ai/paths.cjs`): pehle `SEAS_LOCAL_AI`, warna per-user data folder
+  (`%APPDATA%\Seas AI\local-ai`, `~/.config/Seas AI/local-ai`,
+  `~/Library/Application Support/Seas AI/local-ai`). Jahan pack pehle se hai wahi
+  use hota hai, is liye 2 GB model do dafa download nahi hota.
 - Agar pack kisi aur folder mein hai: `SEAS_LOCAL_AI=D:\seas-local-ai` set karein
   (ya `--dir` se install karein).
 - Licenses: Qwen2.5 Apache-2.0 · llama.cpp MIT · Piper MIT · voices MIT.

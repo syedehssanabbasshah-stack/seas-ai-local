@@ -15,6 +15,7 @@ const cp = require('node:child_process');
 const http = require('node:http');
 const https = require('node:https');
 const { pathToFileURL } = require('node:url');
+const { resolvePackDir } = require('./local-ai/paths.cjs');
 
 const WIN = process.platform === 'win32';
 const MAC = process.platform === 'darwin';
@@ -653,51 +654,16 @@ let engineProc = null;
 let installing = null;
 let lastInstallProgress = { active: false, percent: 0, doneMb: 0, totalMb: 0, label: '', error: '' };
 
-function userDataDir() {
-  try {
-    const { app } = require('electron');
-    if (app && typeof app.getPath === 'function') return app.getPath('userData');
-  } catch { /* not the main process */ }
-  return '';
-}
-
-function localDirs() {
-  const out = [];
-  if (process.env.SEAS_LOCAL_AI) out.push(process.env.SEAS_LOCAL_AI);
-  out.push(path.join(__dirname, 'local-ai'));
-  const dataDir = userDataDir();
-  if (dataDir) out.push(path.join(dataDir, 'local-ai'));
-  return [...new Set(out)];
-}
-
+/* One folder for the pack, shared with `npm run local:setup` — see
+   local-ai/paths.cjs. A folder that already holds a pack wins, so an older
+   install in the repo is reused and the 2 GB model is never fetched twice. */
 function localRoot() {
-  const dirs = localDirs();
-  // An explicit SEAS_LOCAL_AI always wins, even before the pack is installed.
-  if (process.env.SEAS_LOCAL_AI) return dirs[0];
-  /* A folder counts only when it really holds files — the bundled/bundled-repo
-     copy always has manifest.json, so that alone cannot decide. */
-  const hasFiles = (dir) => {
-    try {
-      if (fs.existsSync(path.join(dir, 'installed.json'))) return true;
-      return ['models', 'runtime', 'voice'].some((name) => {
-        const sub = path.join(dir, name);
-        return fs.existsSync(sub) && fs.readdirSync(sub).length > 0;
-      });
-    } catch {
-      return false;
-    }
-  };
-  for (const dir of dirs) if (hasFiles(dir)) return dir;
-  // Nothing installed yet: report the folder the download is going into.
-  return installDir();
+  return resolvePackDir([path.join(__dirname, 'local-ai')]);
 }
 
-/* The folder to install into: the one that already holds the pack, otherwise
-   the per-user app data folder (a read-only install directory never blocks it). */
+/* The folder to install into is the folder the app reads. */
 function installDir() {
-  if (process.env.SEAS_LOCAL_AI) return process.env.SEAS_LOCAL_AI;
-  const dataDir = userDataDir();
-  return dataDir ? path.join(dataDir, 'local-ai') : path.join(__dirname, 'local-ai');
+  return localRoot();
 }
 
 function findFile(dir, name, depth = 3) {

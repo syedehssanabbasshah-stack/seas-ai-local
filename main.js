@@ -344,6 +344,16 @@ function createWindow() {
 const BOOT_TAB = 'seas-local-brain';
 let bootTimer = null;
 let bootState = { phase: 'idle' };
+/* A failed download or a slow model load is retried after a pause, so the app
+   does not hammer the server or start the engine again on every tick. */
+let bootRetryAt = 0;
+
+function stopBootTimer() {
+  if (bootTimer) {
+    clearInterval(bootTimer);
+    bootTimer = null;
+  }
+}
 
 function setBootState(next) {
   bootState = { ...bootState, ...next };
@@ -361,11 +371,6 @@ function bootTitle() {
 }
 
 async function brainOnBoot() {
-  if (bootTimer) {
-    clearInterval(bootTimer);
-    bootTimer = null;
-  }
-
   let info;
   try {
     info = await pcTools.invoke('local_brain_info', {});
@@ -376,15 +381,15 @@ async function brainOnBoot() {
 
   if (info.running) {
     setBootState({ phase: 'ready', percent: 100 });
-    if (bootTimer) {
-      clearInterval(bootTimer);
-      bootTimer = null;
-    }
+    stopBootTimer();
     return;
   }
 
+  if (Date.now() < bootRetryAt) return;
+
   if (info.download?.error) {
     setBootState({ phase: 'error', error: info.download.error });
+    bootRetryAt = Date.now() + 60000;
     return;
   }
 
@@ -396,6 +401,7 @@ async function brainOnBoot() {
       } catch (error) {
         console.error(`[seas] offline pack download failed: ${error?.message || error}`);
         setBootState({ phase: 'error', error: String(error?.message || error) });
+        bootRetryAt = Date.now() + 60000;
         return;
       }
     }
@@ -405,33 +411,32 @@ async function brainOnBoot() {
       doneMb: info.download?.doneMb || 0,
       totalMb: info.download?.totalMb || 2100,
     });
-  } else if (bootState.phase !== 'loading' && bootState.phase !== 'ready') {
+    return;
+  }
+
+  /* The pack is complete: start llama-server. While it loads the app keeps
+     polling; if it never answers, try once more after the pause. */
+  const cold = bootState.phase !== 'loading' && bootState.phase !== 'ready';
+  const retry = bootState.phase === 'loading' && Date.now() >= bootRetryAt + 180000;
+  if (cold || retry) {
     try {
       await pcTools.invoke('local_engine_start', {});
       setBootState({ phase: 'loading' });
+      bootRetryAt = Date.now();
       console.log('[seas] offline brain starting — first load of the model takes a few seconds');
     } catch (error) {
       setBootState({ phase: 'error', error: String(error?.message || error) });
+      bootRetryAt = Date.now() + 60000;
     }
   }
 }
 
+/* The poll runs for the whole download and until the engine answers, then it
+   stops. It is the only place that starts the pack download by itself. */
 function watchLocalBrain() {
-  const tick = async () => {
-    await brainOnBoot();
-    if (bootState.phase === 'downloading') {
-      try {
-        const info = await pcTools.invoke('local_brain_info', {});
-        setBootState({
-          phase: 'downloading',
-          percent: info.download?.percent || 0,
-          doneMb: info.download?.doneMb || 0,
-          totalMb: info.download?.totalMb || 2100,
-        });
-      } catch {
-        /* keep the last number */
-      }
-    }
+  stopBootTimer();
+  const tick = () => {
+    brainOnBoot().catch((error) => console.error(`[seas] offline brain tick failed: ${error?.message || error}`));
   };
   tick();
   bootTimer = setInterval(tick, 5000);
