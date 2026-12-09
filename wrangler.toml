@@ -9,7 +9,7 @@
 # The worker serves every file itself (they are gzipped inside _worker.js), so no
 # assets directory is needed. Nothing else has to be set.
 #
-# Members need one KV namespace. Create it once, then uncomment the block below:
+# Members need one KV namespace. It is bound as PORTAL below.
 #
 #   npx wrangler kv namespace create seas-portal
 #
@@ -23,10 +23,10 @@ command = "node scripts/web-build.mjs"
 [observability]
 enabled = true
 
-# Member database (portal accounts). Paste the id that the command prints.
-# [[kv_namespaces]]
-# binding = "PORTAL"
-# id = "<namespace id>"
+# Member database (portal accounts).
+[[kv_namespaces]]
+binding = "PORTAL"
+id = "7deb903575d34a45b63aeff3cd22cf07"
 
 # Optional: the free brain, the voice and chat providers.
 # [ai]
