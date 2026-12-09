@@ -372,9 +372,9 @@ function setupPage() {
 <h1 style="margin:0 0 12px;font-size:21px;color:#fff">Members ke liye ek KV namespace chahiye</h1>
 <p style="\${step}">Code deploy ho gaya hai aur portal chal raha hai. Sirf accounts save karne ke liye Cloudflare par ek KV namespace bind karein (ek dafa ka kaam):</p>
 <p style="\${step}"><b>1.</b> CMD / PowerShell mein: <code style="color:#f3dfa2">npx wrangler kv namespace create seas-portal</code></p>
-<p style="\${step}"><b>2.</b> Jo <code>id</code> mile usay <code>wrangler.toml</code> ke <code>[[kv_namespaces]]</code> block mein <code>binding = "PORTAL"</code> ke sath rakhein.</p>
-<p style="\${step}"><b>3.</b> Dobara <code style="color:#f3dfa2">npx wrangler deploy</code> — bas.</p>
-<p style="\${step}">Dashboard se karna ho to: Storage &amp; Databases → KV → Create namespace, phir Worker → Settings → Bindings → KV namespace → naam <code>PORTAL</code>.</p>
+<p style="\${step}"><b>2.</b> Cloudflare dashboard mein apne Worker → <b>Settings → Bindings</b> → Add → KV namespace → Variable name <code>PORTAL</code> → apna namespace → Save.</p>
+<p style="\${step}"><b>3.</b> Deploy karein — bas.</p>
+<p style="\${step}">Binding <code>wrangler.toml</code> mein na dalein. Dashboard ki binding deploy par barqarar rehti hai.</p>
 <p style="margin:18px 0 0"><a href="/" style="color:#6ee7ff;text-decoration:none">← Seas AI</a></p>
 </div></body></html>\`, {
     status: 200,

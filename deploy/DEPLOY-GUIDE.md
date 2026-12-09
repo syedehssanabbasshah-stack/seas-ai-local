@@ -139,23 +139,12 @@ binding = "PORTAL"
 id = "a1b2c3d4e5f6..."
 ```
 
-1. `wrangler.toml` kholein.
-2. Neeche wala hissa un-comment karein aur `id` ki jagah apna id paste karein:
+1. Cloudflare dashboard kholein → Storage & Databases → KV → Create namespace (`seas-portal`).
+2. Apne Worker → Settings → Bindings → Add → KV namespace → Variable name: `PORTAL` → wohi namespace → Save.
+3. Deploy karein.
 
-```toml
-[[kv_namespaces]]
-binding = "PORTAL"
-id = "a1b2c3d4e5f6..."
-```
-
-3. Dobara deploy karein:
-
-```bat
-npx wrangler deploy
-```
-
-**Dashboard se karna ho to:** Storage & Databases → KV → Create namespace (`seas-portal`) →
-apne Worker → Settings → Bindings → Add → KV namespace → Variable name: `PORTAL` → wohi namespace → Save → Deploy.
+`wrangler.toml` mein KV block na dalein. Dashboard ki binding har deploy par barqarar rehti hai.
+`wrangler.toml` mein dalne se wo dashboard ki binding ko replace kar sakti hai.
 
 ---
 

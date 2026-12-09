@@ -189,9 +189,9 @@ cannot run on Cloudflare, so they stay on the PC: the app asks the local engine 
 `127.0.0.1:8787` first and falls back to the cloud brain when it is not running.
 
 > **Members need one KV namespace.** In the dashboard open the Worker → **Settings → Bindings →
-> Add → KV namespace**, or run `npx wrangler kv namespace create seas-portal` and paste the `id`
-> into the `[[kv_namespaces]]` block of `wrangler.toml` (`binding = "PORTAL"`). Without it the
-> portal says that one KV namespace is missing.
+> Add → KV namespace** and name it `PORTAL`. Add it only there, not in `wrangler.toml`: the
+> dashboard binding stays on every deploy. Without it the portal says that one KV namespace is
+> missing.
 
 Or unzip the release's Cloudflare zip and use **Create deployment → Upload assets**. Cloudflare
 does not accept a zip directly: unzip it first.

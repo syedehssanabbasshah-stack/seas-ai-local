@@ -9,9 +9,11 @@
 # The worker serves every file itself (they are gzipped inside _worker.js), so no
 # assets directory is needed. Nothing else has to be set.
 #
-# Members need one KV namespace. It is bound as PORTAL below.
+# IMPORTANT: no bindings and no [vars] in this file.
 #
-#   npx wrangler kv namespace create seas-portal
+# KV namespace PORTAL, GOOGLE_CLIENT_ID and every other variable are added by hand in the
+# Cloudflare dashboard (Worker → Settings → Bindings / Variables and Secrets). Do not add
+# them here. A deploy from this file would replace them and the portal would lose storage.
 #
 name = "seas-ai-agent"
 main = "dist-web/_worker.js"
@@ -23,14 +25,8 @@ command = "node scripts/web-build.mjs"
 [observability]
 enabled = true
 
-# Member database (portal accounts).
-[[kv_namespaces]]
-binding = "PORTAL"
-id = "7deb903575d34a45b63aeff3cd22cf07"
-
-# Optional: the free brain, the voice and chat providers.
-# [ai]
-# binding = "AI"
-
-# [vars]
-# GEMINI_API_KEY = "set it as a secret instead: npx wrangler secret put GEMINI_API_KEY"
+# Do not uncomment these. Add them in the dashboard instead:
+#   [[kv_namespaces]]  binding = "PORTAL"
+#   [vars]             GOOGLE_CLIENT_ID, GEMINI_API_KEY, ...
+#
+# Secrets stay in Worker → Settings → Variables and Secrets.
