@@ -20,10 +20,12 @@ environment variables that the workflow fills from repository secrets.
    `CSC_KEY_PASSWORD`, and adds an RFC 3161 timestamp so signatures stay valid after
    the certificate expires.
 3. **Sign build output (signtool)** — runs after the build. It imports the certificate
-   from the secret, finds every `.exe` that is not validly signed, and signs it with
-   `signtool` (`/fd SHA256`, `/tr http://timestamp.digicert.com /td SHA256`). This is the
-   safety net: an output that `electron-builder` built without signing, or a helper
-   `.exe`, still leaves the job signed. The temporary `.pfx` is deleted in the same step.
+   from the secret and signs every `.exe` that is not validly signed with `signtool`
+   (`/fd SHA256`, `/tr http://timestamp.digicert.com /td SHA256`). It signs the app in
+   `dist/win-unpacked` first, rebuilds the NSIS installer from those signed files
+   (`--prepackaged`), then signs the installer. Smart App Control checks the installed
+   `Seas AI.exe`, so signing only the installer is not enough. The temporary `.pfx` is
+   deleted in the same step.
 4. **Verify Authenticode signature** — runs `Get-AuthenticodeSignature` on every `.exe`.
    When a certificate was configured, any file whose status is not `Valid` fails the job,
    and so does a signature with no timestamp. An unsigned or half-signed build can

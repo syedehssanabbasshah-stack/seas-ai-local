@@ -86,20 +86,50 @@ jobs:
             [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($clean))
           }
 
-          $targets = @(Get-ChildItem dist -Filter *.exe -Recurse -File |
-            Where-Object { (Get-AuthenticodeSignature -FilePath $_.FullName).Status -ne 'Valid' })
-          if ($targets.Count -eq 0) {
-            Write-Host "Every .exe is already validly signed; nothing to do."
-            exit 0
+          # An unreadable signature counts as unsigned, so the file gets signed.
+          function Test-Signed([string]$path) {
+            try { (Get-AuthenticodeSignature -FilePath $path -ErrorAction Stop).Status -eq 'Valid' }
+            catch { $false }
           }
-          foreach ($f in $targets) {
-            Write-Host "Signing $($f.Name)"
-            & $signtool.FullName sign /fd SHA256 /f $pfx /p $env:PFX_PASSWORD `
-              /tr $env:TIMESTAMP_URL /td SHA256 /d "Seas AI" $f.FullName
-            if ($LASTEXITCODE -ne 0) { Write-Error "signtool failed for $($f.Name)"; exit $LASTEXITCODE }
+
+          function Sign-Unsigned([string]$root) {
+            $list = @(Get-ChildItem $root -Filter *.exe -Recurse -File |
+              Where-Object { -not (Test-Signed $_.FullName) })
+            foreach ($f in $list) {
+              Write-Host "Signing $($f.FullName)"
+              & $signtool.FullName sign /fd SHA256 /f $pfx /p $env:PFX_PASSWORD `
+                /tr $env:TIMESTAMP_URL /td SHA256 /d "Seas AI" $f.FullName
+              if ($LASTEXITCODE -ne 0) { Remove-Item $pfx -Force -ErrorAction SilentlyContinue; Write-Error "signtool failed for $($f.Name)"; exit $LASTEXITCODE }
+            }
+            return $list
           }
+
+          # 1. Sign the app itself. Smart App Control checks the exe it runs, which
+          #    comes out of win-unpacked, not the installer.
+          $signed = @()
+          $appSigned = 0
+          if (Test-Path dist\win-unpacked) {
+            $appFiles = @(Sign-Unsigned 'dist\win-unpacked')
+            $signed += $appFiles
+            $appSigned = $appFiles.Count
+          }
+
+          # 2. Rebuild the installer from the signed files, so the installed
+          #    Seas AI.exe keeps its signature.
+          if ($appSigned -gt 0) {
+            npx electron-builder --win nsis --prepackaged dist\win-unpacked --publish never
+            if ($LASTEXITCODE -ne 0) { Remove-Item $pfx -Force -ErrorAction SilentlyContinue; Write-Error "Rebuilding the installer from the signed app failed"; exit $LASTEXITCODE }
+          }
+
+          # 3. Sign the installer (and anything else still unsigned).
+          $signed += Sign-Unsigned 'dist'
+
           Remove-Item $pfx -Force -ErrorAction SilentlyContinue
-          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "Signed with signtool: $($targets.Name -join ', ')"
+          if ($signed.Count -eq 0) {
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "signtool: every .exe was already validly signed."
+          } else {
+            Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "signtool signed: $((@($signed | ForEach-Object { $_.Name }) | Sort-Object -Unique) -join ', ')"
+          }
       # Never ship a build that claims to be signed but is not: check every
       # .exe (app, uninstaller, installer) and record the result on the run.
       - name: Verify Authenticode signature
