@@ -11,6 +11,27 @@
 From a source clone the same thing is `npm install` + `npm start` (or double-click
 `setup.cmd` on Windows, which also installs the dependencies).
 
+## What is new in 4.3.0 — Ultron ops pack
+
+The useful tools from [AbuZar-Ansarii/Ultron](https://github.com/AbuZar-Ansarii/Ultron) are rebuilt
+in plain JavaScript and Node. Say these lines in the chat:
+
+| Say | What happens |
+| --- | --- |
+| **“system status”** / **“cpu usage”** | Live CPU %, memory, disk, uptime, process count, heaviest apps |
+| **“processes”** / **“kill chrome”** | Top processes by memory; close one by name |
+| **“network audit”** / **“ping google.com”** / **“is github.com down”** | DNS, ping latency, HTTPS answer, local IP, listening ports |
+| **“purge temp files”** / **“empty recycle bin”** | Temp files older than 24 h, and the Recycle Bin |
+| **“coding mode”**, **“gaming mode”**, **“research mode”**, **“chill mode”**, **“creative mode”**, **“cyber mode”** | Opens the apps and sites for that workspace |
+| **“sonar”**, **“red alert”**, **“repulsor”**, **“holo boot”** | A short HUD sound from the Web Audio API |
+
+Also in 4.3.0: sign in from inside the app with the website account, the offline brain download
+starts after sign-in, the version label comes from `package.json`, and every new deploy reaches
+the app within 30 seconds.
+
+Features that need extra hardware or vendor keys are not ported: OpenCV hand tracking, Bluetooth
+recon, Android ADB, Home Assistant lights and biometric Face ID.
+
 ## Downloads in this release
 
 | File | For |
