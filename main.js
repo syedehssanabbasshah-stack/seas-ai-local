@@ -242,6 +242,17 @@ async function loadShell(win) {
   const build = CLOUD_ENTRY ? await cloudBuild() : null;
   if (build) {
     try {
+      /* No session on this PC: the site's own login page is the first thing the
+         window shows. Its sign-in then lands on the app page by itself, with
+         the same account the browser uses. */
+      if (!(await signedInOnCloud())) {
+        await clearShellCaches();
+        shellBuild = build.build;
+        shellOnCloud = true;
+        await win.loadURL(new URL('access?mode=signin', CLOUD_ENTRY).toString());
+        console.log('[seas] no session yet — showing the sign-in page');
+        return;
+      }
       await showCloud(win, build);
       return;
     } catch (error) {
