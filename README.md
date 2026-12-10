@@ -188,6 +188,14 @@ Only the page and `_worker.js` live in the cloud. The ~2 GB GGUF model, `llama-s
 cannot run on Cloudflare, so they stay on the PC: the app asks the local engine on
 `127.0.0.1:8787` first and falls back to the cloud brain when it is not running.
 
+> **Windows install:** if Windows says Smart App Control blocked the installer, run
+> `Seas-AI-Unblock.cmd`, then turn Smart App Control off in Windows Security. Steps are in
+> [docs/windows-install.md](docs/windows-install.md).
+
+> **Sign in:** in the PC app, SIGN IN opens the website login page in a small window. The same
+> account and member ID work in the browser. The offline model starts downloading only after
+> sign-in, so nobody waits for 2 GB before having an account.
+
 > **Members need one KV namespace.** Create it as `seas-portal` and keep it in `wrangler.toml`
 > under `[[kv_namespaces]]` as `PORTAL`. `wrangler deploy` sends this file as the full binding
 > list, so a KV binding that is only in the dashboard is removed by the next deploy. Variables

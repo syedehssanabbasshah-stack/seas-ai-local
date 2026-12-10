@@ -43,6 +43,13 @@ for (const file of deployFiles) {
 const build = `${pkg.version}-${Date.now().toString(36)}`;
 writeFileSync(join(out, 'version.json'), JSON.stringify({ version: pkg.version, build }, null, 2));
 
+/* The version label in the title bar is stamped from package.json here, so an
+   old number can never ship again. */
+const indexPath = join(out, 'index.html');
+const page = readFileSync(indexPath, 'utf8');
+const stamped = page.replace(/(<span class="ver" id="verLabel">)[^<]*(<\/span>)/, `$1v${pkg.version}$2`);
+if (stamped !== page) writeFileSync(indexPath, stamped);
+
 /* A site without the portal cannot be signed into: /access, /dashboard and
    /api/signin must answer beside the app. app-single.mjs merges the portal
    into the same worker, so the deployed folder, its zip and the desktop app

@@ -1760,6 +1760,13 @@ async function watchLocalBrain() {
     const engineState = $('#engineState');
     const status = $('#statusLine');
 
+    if (boot.phase === 'waiting') {
+      announced = 'waiting';
+      if (status) status.textContent = 'SYS · sign in';
+      if (engineState) engineState.textContent = 'Sign in — offline brain download us ke baad shuru hota hai.';
+      return;
+    }
+
     if (boot.phase === 'downloading') {
       announced = 'downloading';
       const pct = Math.max(0, Math.min(99, Number(boot.percent) || 0));

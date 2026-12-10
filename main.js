@@ -392,6 +392,108 @@ function createWindow() {
   if (DEV) mainWindow.webContents.openDevTools({ mode: 'detach' });
 }
 
+/* ───────────────────── sign in inside the app ─────────────────────
+   "Sign in" opens the published site's login page in a small window of its
+   own. It uses the same session as the app, so the member id the app shows is
+   the same one the browser shows. The offline brain waits for this, so a 2 GB
+   download never starts before anyone has signed in. */
+
+const SITE = CLOUD_ENTRY || 'https://seas-ai-local.syedarida1673.workers.dev/';
+
+let loginWin = null;
+let loginPoll = null;
+let signedCache = { at: 0, ok: false };
+
+async function sessionWhoami() {
+  if (!CLOUD_ENTRY) return null;
+  try {
+    const res = await net.fetch(new URL(`api/whoami?t=${Date.now()}`, CLOUD_ENTRY).toString(), {
+      headers: { 'cache-control': 'no-cache' },
+    });
+    if (!res.ok) return null;
+    return await res.json().catch(() => null);
+  } catch {
+    return null;
+  }
+}
+
+/* Signed in on this PC? A bundled shell with no cloud has no account to ask,
+   so it passes and the app works offline. */
+async function signedInOnCloud() {
+  if (!CLOUD_ENTRY) return true;
+  if (Date.now() - signedCache.at < 8000) return signedCache.ok;
+  const me = await sessionWhoami();
+  signedCache = { at: Date.now(), ok: Boolean(me && (me.email || me.id)) };
+  return signedCache.ok;
+}
+
+function stopLoginPoll() {
+  if (loginPoll) {
+    clearInterval(loginPoll);
+    loginPoll = null;
+  }
+}
+
+function afterSignIn(info) {
+  signedCache = { at: 0, ok: true };
+  stopLoginPoll();
+  if (loginWin && !loginWin.isDestroyed()) loginWin.close();
+  loginWin = null;
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send('seas:signed-in', info || {});
+    mainWindow.reload();
+  }
+  /* The download starts now, not at launch. */
+  watchLocalBrain();
+}
+
+function openLoginWindow() {
+  if (!CLOUD_ENTRY) {
+    shell.openExternal(`${SITE.replace(/\/+$/, '')}/access?mode=signin`);
+    return { ok: false, error: 'Sign in needs the website — opened it in your browser.' };
+  }
+  if (loginWin && !loginWin.isDestroyed()) {
+    loginWin.focus();
+    return { ok: true, already: true };
+  }
+
+  loginWin = new BrowserWindow({
+    width: 470,
+    height: 760,
+    minWidth: 380,
+    minHeight: 560,
+    parent: mainWindow || undefined,
+    modal: false,
+    show: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#05070a',
+    title: 'Seas AI — sign in',
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+
+  loginWin.once('ready-to-show', () => loginWin.show());
+  loginWin.on('closed', () => {
+    loginWin = null;
+    stopLoginPoll();
+  });
+
+  loginWin.loadURL(new URL('access?mode=signin', CLOUD_ENTRY).toString());
+
+  /* The cookie is the proof: as soon as the site knows this member, the login
+     window closes and the app reloads signed in. */
+  stopLoginPoll();
+  loginPoll = setInterval(async () => {
+    const me = await sessionWhoami();
+    if (me && (me.email || me.id)) afterSignIn({ name: me.name, email: me.email, id: me.id });
+  }, 2000);
+  if (typeof loginPoll.unref === 'function') loginPoll.unref();
+
+  return { ok: true };
+}
+
+ipcMain.handle('seas:auth-login', () => openLoginWindow());
+ipcMain.handle('seas:auth-whoami', () => sessionWhoami());
+
 /* ───────────────────── offline brain on start ─────────────────────
    Opening the app is the whole install: no terminal, no command. On the first
    run the pack downloads by itself (engine and voices first, the 2 GB model
@@ -423,12 +525,22 @@ function setBootState(next) {
 }
 
 function bootTitle() {
+  if (bootState.phase === 'waiting') return 'Seas AI — sign in to start the offline brain';
   if (bootState.phase === 'downloading') return `Seas AI — downloading the offline brain ${bootState.percent || 0}%`;
   if (bootState.phase === 'loading') return 'Seas AI — loading the offline brain';
   return 'Seas AI';
 }
 
 async function brainOnBoot() {
+  /* Sign in first: the brain belongs to the signed-in member, so the download
+     waits until the site confirms one. */
+  if (!(await signedInOnCloud())) {
+    if (bootState.phase !== 'waiting') setBootState({ phase: 'waiting', percent: 0 });
+    return;
+  }
+
+  if (bootState.phase === 'waiting') setBootState({ phase: 'idle', percent: 0 });
+
   let info;
   try {
     info = await pcTools.invoke('local_brain_info', {});

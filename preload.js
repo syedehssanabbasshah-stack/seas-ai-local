@@ -20,6 +20,17 @@ contextBridge.exposeInMainWorld('seasDesktop', {
   /* The offline brain boots by itself: how far the download is and whether
      the model is loaded. Read-only, no arguments. */
   localBrainBoot: () => ipcRenderer.invoke('seas:local-brain-boot'),
+  /* Sign in: the login page of the site opens in its own small window and
+     gives the app the same cookie and member id as the browser. */
+  auth: {
+    openLogin: () => ipcRenderer.invoke('seas:auth-login'),
+    whoami: () => ipcRenderer.invoke('seas:auth-whoami'),
+    onSignedIn: (callback) => {
+      const handler = (_event, info) => callback(info || {});
+      ipcRenderer.on('seas:signed-in', handler);
+      return () => ipcRenderer.removeListener('seas:signed-in', handler);
+    },
+  },
   /* Push-to-talk from any app reaches the page as a start/stop toggle. */
   onPushToTalk: (callback) => {
     const handler = () => callback();

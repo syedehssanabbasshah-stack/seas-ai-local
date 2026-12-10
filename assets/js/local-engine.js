@@ -35,6 +35,7 @@ export async function localBoot() {
 /** One readable sentence for the current boot state, or '' when there is nothing to say. */
 export function bootLine(boot) {
   if (!boot || !boot.phase || boot.phase === 'idle') return '';
+  if (boot.phase === 'waiting') return 'Sign in — the offline brain download starts after that.';
   if (boot.phase === 'downloading') {
     const pct = Math.max(0, Math.min(99, Number(boot.percent) || 0));
     const total = Number(boot.totalMb) || 2100;

@@ -141,10 +141,59 @@ async function googleSignIn(credential) {
   location.href = `${auth.base}/api/sso/start`;
 }
 
+/* The PC app opens the site's own login page in a small window, so Google and
+   email + password both work there and the app gets the same member id as the
+   browser. A Google popup is useless here (Electron blocks popups), so this
+   path stays first. */
+function mountDesktopLogin(holder) {
+  const api = window.seasDesktop?.auth;
+  if (!api?.openLogin) return false;
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'solid-btn';
+  button.textContent = 'SIGN IN — Google ya email';
+  button.style.cssText =
+    'display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 22px;border-radius:999px;border:0;cursor:pointer;background:#f4f4f5;color:#09090b;font-weight:600;font-size:13.5px';
+  button.addEventListener('click', async () => {
+    note('Login page khul gaya — account bana kar sign in karein.', 'info');
+    try {
+      const reply = await api.openLogin();
+      if (reply && reply.error) note(reply.error, 'warn');
+    } catch {
+      note('Login page khul nahi saka. Dobara koshish karein.', 'error');
+    }
+  });
+  holder.appendChild(button);
+
+  const link = document.createElement('a');
+  const url = signInUrl();
+  if (url) {
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = 'ya browser mein sign in karein';
+    link.style.cssText = 'display:block;margin-top:10px;color:#6ee7ff;font-size:12.5px;text-decoration:none';
+    holder.appendChild(link);
+  }
+
+  note('Sign in karein — account hi aap ka profile banta hai, aur offline AI sign in ke baad download hota hai.', 'info');
+
+  /* The main process reloads the window after login; this keeps a page that
+     stayed open in step as well. */
+  api.onSignedIn?.(() => {
+    note('Sign in ho gaya — app khul raha hai.', 'info');
+    setTimeout(() => location.reload(), 400);
+  });
+  return true;
+}
+
 async function mountButton() {
   const holder = document.querySelector('#googleBtn');
   if (!holder) return;
   holder.innerHTML = '';
+  if (mountDesktopLogin(holder)) return;
+
   const url = signInUrl();
   const clientId = String(auth.cfg.googleClientId || '');
 
