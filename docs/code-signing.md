@@ -19,9 +19,15 @@ environment variables that the workflow fills from repository secrets.
    (`Seas AI.exe`, the uninstaller and the NSIS installer) with `CSC_LINK` +
    `CSC_KEY_PASSWORD`, and adds an RFC 3161 timestamp so signatures stay valid after
    the certificate expires.
-3. **Verify Authenticode signature** — runs `Get-AuthenticodeSignature` on every `.exe`.
+3. **Sign build output (signtool)** — runs after the build. It imports the certificate
+   from the secret, finds every `.exe` that is not validly signed, and signs it with
+   `signtool` (`/fd SHA256`, `/tr http://timestamp.digicert.com /td SHA256`). This is the
+   safety net: an output that `electron-builder` built without signing, or a helper
+   `.exe`, still leaves the job signed. The temporary `.pfx` is deleted in the same step.
+4. **Verify Authenticode signature** — runs `Get-AuthenticodeSignature` on every `.exe`.
    When a certificate was configured, any file whose status is not `Valid` fails the job,
-   so an unsigned or half-signed build can never reach a release.
+   and so does a signature with no timestamp. An unsigned or half-signed build can
+   therefore never reach a release.
 
 ## Which certificate you need
 
@@ -81,14 +87,16 @@ steps below.
 
 ## Turning signing on in this repository
 
-The workflow accepts either secret name, so `CSC_*` (used by `electron-builder` by
-default) and `WIN_CSC_*` (Windows-specific override) both work. Add **two** secrets in
+The workflow accepts three secret names for the same certificate, so any one pair works:
+`WINDOWS_CERTIFICATE` / `WINDOWS_CERTIFICATE_PASSWORD` (used by the `signtool` step),
+`CSC_LINK` / `CSC_KEY_PASSWORD` (the `electron-builder` default) and
+`WIN_CSC_LINK` / `WIN_CSC_KEY_PASSWORD` (Windows-specific override). Add **two** secrets in
 *Settings → Secrets and variables → Actions → New repository secret*:
 
 | Secret | Value |
 | --- | --- |
-| `CSC_LINK` (or `WIN_CSC_LINK`) | base64 of the `.pfx`, or an `https://` URL to it |
-| `CSC_KEY_PASSWORD` (or `WIN_CSC_KEY_PASSWORD`) | the `.pfx` password |
+| `WINDOWS_CERTIFICATE` (or `CSC_LINK`, or `WIN_CSC_LINK`) | base64 of the `.pfx`, or an `https://` URL to it |
+| `WINDOWS_CERTIFICATE_PASSWORD` (or `CSC_KEY_PASSWORD`, or `WIN_CSC_KEY_PASSWORD`) | the `.pfx` password |
 
 Create the base64 value on your own machine — never in the repo:
 
@@ -103,9 +111,9 @@ base64 -w0 seas-ai-codesign.pfx > csc-link.b64
   Set-Content -NoNewline csc-link.b64
 ```
 
-Paste the **contents of `csc-link.b64`** into `CSC_LINK` (it is one long line) and the
-`.pfx` password into `CSC_KEY_PASSWORD`. Then either push a tag or run the workflow
-manually with a tag input:
+Paste the **contents of `csc-link.b64`** into `WINDOWS_CERTIFICATE` (it is one long line)
+and the `.pfx` password into `WINDOWS_CERTIFICATE_PASSWORD`. Then either push a tag or run
+the workflow manually with a tag input:
 
 ```bash
 git tag v3.2.1 && git push origin v3.2.1
@@ -157,6 +165,7 @@ the `Verify Authenticode signature` step of the workflow run for each release.
 
 | Symptom | Cause and fix |
 | --- | --- |
+| Build log: `Signing certificate found` but `Sign build output (signtool)` fails on `FromBase64String` | The secret holds a file path or has line breaks. Paste the base64 text, not the `.pfx` path. |
 | Build log: `no code signing certificate configured, signing is skipped` | `CSC_LINK` / `CSC_KEY_PASSWORD` are empty — the secret names are wrong or the secret was added to the wrong repository. |
 | `Verify Authenticode signature` fails with a certificate configured | The `.pfx` is missing its intermediate certificates, or the timestamp server was unreachable. Export the `.pfx` again including the full chain. |
 | `Error: Cannot find certificate` / `pfx` parse error | `CSC_KEY_PASSWORD` is wrong, or `CSC_LINK` contains line breaks, quotes or the file path instead of the base64 content. |

@@ -20,8 +20,8 @@ jobs:
     # certificate. Set the secrets in Settings -> Secrets and variables ->
     # Actions; how to get a certificate is in docs/code-signing.md.
     env:
-      CSC_LINK: ${{ secrets.WIN_CSC_LINK || secrets.CSC_LINK }}
-      CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD || secrets.CSC_KEY_PASSWORD }}
+      CSC_LINK: ${{ secrets.WIN_CSC_LINK || secrets.CSC_LINK || secrets.WINDOWS_CERTIFICATE }}
+      CSC_KEY_PASSWORD: ${{ secrets.WIN_CSC_KEY_PASSWORD || secrets.CSC_KEY_PASSWORD || secrets.WINDOWS_CERTIFICATE_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -59,6 +59,47 @@ jobs:
           fi
       - name: Build installer
         run: npm run dist:win
+      # Sign after the build as well. electron-builder already signs the app and
+      # the NSIS installer when CSC_LINK is set, but this step signs anything it
+      # left unsigned (a file built before signing was configured, a helper .exe,
+      # or a run without CSC_LINK). Smart App Control needs a valid signature plus
+      # an RFC 3161 timestamp on the file it runs, so both are applied here.
+      - name: Sign build output (signtool)
+        if: steps.cert.outputs.signed == 'true'
+        shell: pwsh
+        env:
+          PFX_B64: ${{ secrets.WINDOWS_CERTIFICATE || secrets.WIN_CSC_LINK || secrets.CSC_LINK }}
+          PFX_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD || secrets.WIN_CSC_KEY_PASSWORD || secrets.CSC_KEY_PASSWORD }}
+          TIMESTAMP_URL: http://timestamp.digicert.com
+        run: |
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -match '\\x64\\' } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $signtool) { Write-Error "signtool.exe was not found in the Windows SDK"; exit 1 }
+          Write-Host "Using $($signtool.FullName)"
+
+          if ($env:PFX_B64 -match '^https?://') {
+            $pfx = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
+            Invoke-WebRequest -Uri $env:PFX_B64 -OutFile $pfx
+          } else {
+            $pfx = Join-Path $env:RUNNER_TEMP 'codesign.pfx'
+            $clean = ($env:PFX_B64 -replace '\s', '')
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($clean))
+          }
+
+          $targets = @(Get-ChildItem dist -Filter *.exe -Recurse -File |
+            Where-Object { (Get-AuthenticodeSignature -FilePath $_.FullName).Status -ne 'Valid' })
+          if ($targets.Count -eq 0) {
+            Write-Host "Every .exe is already validly signed; nothing to do."
+            exit 0
+          }
+          foreach ($f in $targets) {
+            Write-Host "Signing $($f.Name)"
+            & $signtool.FullName sign /fd SHA256 /f $pfx /p $env:PFX_PASSWORD `
+              /tr $env:TIMESTAMP_URL /td SHA256 /d "Seas AI" $f.FullName
+            if ($LASTEXITCODE -ne 0) { Write-Error "signtool failed for $($f.Name)"; exit $LASTEXITCODE }
+          }
+          Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          Add-Content -Path $env:GITHUB_STEP_SUMMARY -Value "Signed with signtool: $($targets.Name -join ', ')"
       # Never ship a build that claims to be signed but is not: check every
       # .exe (app, uninstaller, installer) and record the result on the run.
       - name: Verify Authenticode signature
@@ -92,6 +133,18 @@ jobs:
           if ($env:SIGNED -eq 'true' -and $bad.Count -gt 0) {
             Write-Error ("A certificate was configured but these files are not validly signed (needs the full chain and a timestamp): " + ($bad.File -join ', '))
             exit 1
+          }
+          if ($env:SIGNED -eq 'true') {
+            # Smart App Control also rejects a trusted signature without a timestamp,
+            # so a missing timestamp counts as unsigned.
+            $noStamp = @($files | Where-Object {
+              $s = Get-AuthenticodeSignature -FilePath $_.FullName
+              $s.SignerCertificate -and -not $s.TimeStamperCertificate
+            })
+            if ($noStamp.Count -gt 0) {
+              Write-Error ("These files have no timestamp, so Smart App Control can block them after the certificate expires: " + ($noStamp.Name -join ', '))
+              exit 1
+            }
           }
       - uses: actions/upload-artifact@v4
         with:

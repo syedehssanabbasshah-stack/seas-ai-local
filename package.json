@@ -70,7 +70,11 @@
           ]
         }
       ],
-      "artifactName": "Seas-AI-${version}-Setup.${ext}"
+      "artifactName": "Seas-AI-${version}-Setup.${ext}",
+      "signingHashAlgorithms": [
+        "sha256"
+      ],
+      "rfc3161TimeStampServer": "http://timestamp.digicert.com"
     },
     "nsis": {
       "oneClick": false,
