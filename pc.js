@@ -14,6 +14,7 @@ const path = require('node:path');
 const cp = require('node:child_process');
 const http = require('node:http');
 const https = require('node:https');
+const dns = require('node:dns');
 const { pathToFileURL } = require('node:url');
 const { resolvePackDir } = require('./local-ai/paths.cjs');
 
@@ -959,6 +960,250 @@ tools.tts_local = async ({ text, lang } = {}) => {
     bytes: audio.length,
     ms: Date.now() - started,
   };
+};
+
+/* ───────────── ops pack: live metrics, network, cleanup, workspace modes ───────────── */
+/* The ideas come from Ultron (github.com/AbuZar-Ansarii/Ultron) and are rebuilt
+   in plain Node: no Python, no OpenCV, no extra package. */
+
+const runFull = (file, args, ms = 20000) =>
+  new Promise((resolve) => {
+    cp.execFile(
+      file,
+      args,
+      { windowsHide: true, timeout: ms, maxBuffer: 4 * 1024 * 1024 },
+      (error, stdout, stderr) => resolve(String(stdout || stderr || '').trim())
+    );
+  });
+
+function cpuSnapshot() {
+  let idle = 0;
+  let total = 0;
+  for (const cpu of os.cpus()) {
+    const t = cpu.times;
+    idle += t.idle;
+    total += t.idle + t.user + t.nice + t.sys + t.irq;
+  }
+  return { idle, total };
+}
+
+async function cpuPercent(ms = 250) {
+  const a = cpuSnapshot();
+  await new Promise((resolve) => setTimeout(resolve, ms));
+  const b = cpuSnapshot();
+  const dt = b.total - a.total;
+  const di = b.idle - a.idle;
+  return dt > 0 ? Math.max(0, Math.min(100, Math.round(100 - (di / dt) * 100))) : 0;
+}
+
+function listeningPorts() {
+  return runFull(WIN ? 'netstat' : 'ss', WIN ? ['-ano', '-p', 'tcp'] : ['-ltn'], 15000).then((out) => {
+    const ports = new Set();
+    for (const line of out.split(/\r?\n/)) {
+      if (!/LISTEN/i.test(line)) continue;
+      const match = line.match(/[\s:](\d{2,5})\s/);
+      if (match) ports.add(Number(match[1]));
+    }
+    return [...ports].sort((x, y) => x - y);
+  });
+}
+
+function headCheck(url, timeout = 7000) {
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const req = https.request(url, { method: 'HEAD', timeout, headers: { 'User-Agent': UA } }, (res) => {
+      res.resume();
+      resolve({ ok: (res.statusCode || 0) < 500, status: res.statusCode || 0, ms: Date.now() - started });
+    });
+    req.on('timeout', () => {
+      req.destroy();
+      resolve({ ok: false, status: 0, ms: Date.now() - started, error: 'timeout' });
+    });
+    req.on('error', (err) => resolve({ ok: false, status: 0, ms: Date.now() - started, error: err.message }));
+    req.end();
+  });
+}
+
+tools.system_status = async () => {
+  const cpu = await cpuPercent();
+  const total = os.totalmem();
+  const free = os.freemem();
+  const info = {
+    cpu_percent: cpu,
+    cpus: os.cpus().length,
+    ram_used_percent: Math.round(100 - (free / total) * 100),
+    ram_free_gb: +(free / 1e9).toFixed(1),
+    ram_total_gb: +(total / 1e9).toFixed(1),
+    uptime_hours: +(os.uptime() / 3600).toFixed(1),
+    load: os.loadavg().map((n) => +n.toFixed(2)),
+    host: os.hostname(),
+    user: os.userInfo().username,
+  };
+  try {
+    const stat = fs.statfsSync(HOME);
+    info.disk_free_gb = +((stat.bavail * stat.bsize) / 1e9).toFixed(1);
+  } catch { /* disk stats unavailable */ }
+  try {
+    const list = await tools.process_list({ limit: 5 });
+    info.process_count = list.count;
+    info.top = list.processes;
+  } catch { /* process list unavailable */ }
+  return info;
+};
+
+tools.process_list = async ({ limit } = {}) => {
+  const max = Math.min(40, Math.max(3, Number(limit) || 10));
+  if (WIN) {
+    const out = await runFull('tasklist', ['/fo', 'csv', '/nh'], 25000);
+    const rows = out
+      .split(/\r?\n/)
+      .map((line) => {
+        const cells = (line.match(/"([^"]*)"/g) || []).map((cell) => cell.replace(/"/g, ''));
+        if (cells.length < 5) return null;
+        return { name: cells[0], pid: Number(cells[1]) || 0, mb: Math.round(Number(cells[4].replace(/[^\d]/g, '')) / 1024) || 0 };
+      })
+      .filter(Boolean)
+      .sort((a, b) => b.mb - a.mb);
+    return { processes: rows.slice(0, max), count: rows.length };
+  }
+  const out = await runFull('ps', ['-axo', 'comm=,pid=,rss='], 15000);
+  const rows = out
+    .split(/\r?\n/)
+    .map((line) => {
+      const parts = line.trim().split(/\s+/);
+      if (parts.length < 3) return null;
+      const rss = Number(parts.pop()) || 0;
+      const pid = Number(parts.pop()) || 0;
+      return { name: parts.join(' '), pid, mb: Math.round(rss / 1024) };
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.mb - a.mb);
+  return { processes: rows.slice(0, max), count: rows.length };
+};
+
+const PROTECTED = new Set([
+  'system', 'registry', 'smss.exe', 'csrss.exe', 'wininit.exe', 'winlogon.exe', 'services.exe',
+  'lsass.exe', 'svchost.exe', 'explorer.exe', 'dwm.exe', 'electron.exe', 'seas ai.exe',
+]);
+
+tools.process_kill = async ({ name } = {}) => {
+  const raw = String(name || '').trim().toLowerCase();
+  if (!/^[a-z0-9._ -]{2,60}$/.test(raw)) throw fail('That process name is not allowed');
+  const exe = raw.includes('.') ? raw : WIN ? `${raw}.exe` : raw;
+  if (PROTECTED.has(exe) || PROTECTED.has(raw)) throw fail('That process keeps Windows or this app alive — I will not close it');
+  const out = WIN ? await runFull('taskkill', ['/IM', exe, '/F'], 15000) : await runFull('pkill', ['-f', raw], 15000);
+  if (!/success|killed|SUCCESS/i.test(out) && !WIN) throw fail(out.slice(0, 200) || `No process named ${exe}`);
+  return { process: exe, output: out.slice(0, 300) };
+};
+
+tools.network_audit = async ({ host } = {}) => {
+  const target = String(host || '1.1.1.1')
+    .trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/.*$/, '');
+  if (!/^[a-z0-9.-]{1,80}$/i.test(target)) throw fail('That host name is not allowed');
+  const out = { host: target, checked: new Date().toISOString() };
+  try {
+    const addrs = await dns.promises.lookup(target, { all: true });
+    out.addresses = addrs.map((a) => a.address).slice(0, 4);
+  } catch {
+    out.addresses = [];
+  }
+  const pingOut = WIN
+    ? await runFull('ping', ['-n', '1', '-w', '1500', target], 6000)
+    : await runFull('ping', ['-c', '1', '-W', '2', target], 6000);
+  const ms = pingOut.match(/(?:time|Time)[=<]\s*(\d+)\s*ms/i);
+  out.latency_ms = ms ? Number(ms[1]) : null;
+  out.reachable = /ttl=/i.test(pingOut);
+  if (/^https?:/i.test('https://' + target) && target.includes('.')) {
+    out.https = await headCheck(`https://${target}`);
+  }
+  out.local_ip = Object.values(os.networkInterfaces())
+    .flat()
+    .filter((item) => item && item.family === 'IPv4' && !item.internal)
+    .map((item) => item.address)
+    .slice(0, 3);
+  try {
+    out.listening = await listeningPorts();
+  } catch {
+    out.listening = [];
+  }
+  return out;
+};
+
+tools.purge_temp = async ({ hours = 24, recycle = false } = {}) => {
+  const folder = os.tmpdir();
+  const cutoff = Date.now() - Math.max(0, Number(hours) || 0) * 3600e3;
+  let files = 0;
+  let bytes = 0;
+  let failed = 0;
+  const walk = (dir, depth) => {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry of entries) {
+      const full = path.join(dir, entry.name);
+      try {
+        const stat = fs.statSync(full);
+        if (stat.mtimeMs > cutoff) continue;
+        if (entry.isDirectory()) {
+          if (depth < 3) walk(full, depth + 1);
+          try { fs.rmdirSync(full); } catch { /* still in use */ }
+          continue;
+        }
+        fs.unlinkSync(full);
+        files += 1;
+        bytes += stat.size;
+      } catch {
+        failed += 1;
+      }
+    }
+  };
+  walk(folder, 0);
+  let emptied = false;
+  if (recycle && WIN) {
+    try {
+      await powershell('Clear-RecycleBin -Force -ErrorAction SilentlyContinue', {}, 30000);
+      emptied = true;
+    } catch { /* bin already empty or blocked */ }
+  }
+  return { folder, files, mb: +(bytes / 1e6).toFixed(1), failed, recycle: emptied };
+};
+
+const WORKSPACES = {
+  coding: { label: 'CODE', apps: ['vscode', 'terminal'], sites: [] },
+  gaming: { label: 'MATRIX', apps: ['steam', 'discord'], sites: [] },
+  research: { label: 'SEARCH', apps: [], sites: ['https://scholar.google.com', 'https://arxiv.org'] },
+  chill: { label: 'SONIC', apps: [], sites: ['https://www.youtube.com'] },
+  creative: { label: 'CODE', apps: [], sites: ['https://studio.youtube.com'] },
+  cyber: { label: 'SENTRY', apps: ['terminal'], sites: [] },
+};
+
+tools.workspace_mode = async ({ mode } = {}) => {
+  const key = String(mode || '').toLowerCase();
+  const preset = WORKSPACES[key];
+  if (!preset) throw fail(`I know these workspaces: ${Object.keys(WORKSPACES).join(', ')}`);
+  const opened = [];
+  for (const app of preset.apps) {
+    try {
+      await tools.open_app({ name: app });
+      opened.push(app);
+    } catch { /* app not installed */ }
+  }
+  for (const url of preset.sites) {
+    try {
+      const child = WIN
+        ? cp.spawn('cmd', ['/c', 'start', '', url], { windowsHide: true, detached: true, stdio: 'ignore' })
+        : cp.spawn(MAC ? 'open' : 'xdg-open', [url], { detached: true, stdio: 'ignore' });
+      child.on('error', () => {});
+      child.unref();
+      opened.push(url);
+    } catch { /* browser missing */ }
+  }
+  return { mode: key, label: preset.label, opened };
 };
 
 /* ───────────────────── entry point ───────────────────── */

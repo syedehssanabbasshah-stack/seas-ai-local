@@ -240,6 +240,26 @@ and the gender also picks the voice (male `Charon`, female `Kore` on the cloud v
 - **Video in the conversation** — paste a YouTube link and the player opens right inside the reply;
   SEAS WATCH next to it has the transcript, timestamped notes and deep analysis.
 
+## Ultron ops pack (same version, 4.3.0)
+
+The useful tools from [AbuZar-Ansarii/Ultron](https://github.com/AbuZar-Ansarii/Ultron) are rebuilt
+here in plain JavaScript and Node — no Python, no OpenCV, no extra package. Say the line below in
+the chat:
+
+| Say | What happens |
+| --- | --- |
+| **“system status”** / **“cpu usage”** | Live CPU %, memory, disk, uptime, process count, heaviest apps |
+| **“processes”** / **“kill chrome”** | Top processes by memory; close one by name (Windows/OS guard rails) |
+| **“network audit”** / **“ping google.com”** / **“is github.com down”** | DNS, ping latency, HTTPS answer, local IP, listening ports |
+| **“purge temp files”** / **“empty recycle bin”** | Removes temp files older than 24 h, and can empty the Recycle Bin |
+| **“coding mode”**, **“gaming mode”**, **“research mode”**, **“chill mode”**, **“creative mode”**, **“cyber mode”** | Opens the apps and sites for that workspace (desktop) or the main site (browser) |
+| **“sonar”**, **“red alert”**, **“repulsor”**, **“holo boot”** | A short procedural HUD sound, made with the Web Audio API |
+
+These run on the PC app where they need the machine, and the chat says so in the browser build.
+The Ultron parts that need hardware or vendor keys — OpenCV hand tracking, Bluetooth/BLE recon,
+Android ADB, Home Assistant lights, biometric Face ID and the Python self-evolution engine — are
+not ported. They need a camera model, a phone bridge and smart-home credentials, not a web page.
+
 ## Mark LVII pack
 
 The ideas from [FatihMakes/Mark-LVII](https://github.com/FatihMakes/Mark-LVII) that make sense in a

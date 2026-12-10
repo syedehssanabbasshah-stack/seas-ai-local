@@ -176,6 +176,49 @@ function packReport(r) {
   return lines.join('\n');
 }
 
+/* Ultron-style HUD sounds, built with the Web Audio API — no file, no download. */
+function hudSound(kind) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const master = ctx.createGain();
+    master.gain.value = 0.18;
+    master.connect(ctx.destination);
+    const tone = (from, to, seconds, delay = 0, type = 'sine', gain = 0.6) => {
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(from, t);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(30, to), t + seconds);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(gain, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + seconds);
+      osc.connect(g).connect(master);
+      osc.start(t);
+      osc.stop(t + seconds + 0.05);
+    };
+    if (kind === 'red alert') {
+      tone(880, 880, 0.18, 0, 'square', 0.5);
+      tone(880, 880, 0.18, 0.28, 'square', 0.5);
+      tone(660, 420, 0.35, 0.56, 'sawtooth', 0.5);
+    } else if (kind === 'repulsor') {
+      tone(1200, 180, 0.5, 0, 'sawtooth', 0.7);
+      tone(300, 90, 0.4, 0.05, 'sine', 0.8);
+    } else if (kind === 'holo boot') {
+      tone(220, 880, 0.6, 0, 'triangle', 0.5);
+      tone(440, 1760, 0.5, 0.2, 'sine', 0.35);
+    } else {
+      tone(1400, 1400, 0.25, 0, 'sine', 0.5);
+      tone(1400, 1400, 0.25, 0.45, 'sine', 0.35);
+    }
+    setTimeout(() => {
+      try { ctx.close(); } catch { /* already closed */ }
+    }, 1800);
+  } catch { /* audio blocked in this window */ }
+}
+
 export const SKILLS = [
   {
     id: 'greet',
@@ -227,6 +270,7 @@ export const SKILLS = [
     re: /\b(play|bajao|chalao|sunao)\s+(?:some\s+|me\s+)?(.{2,80})$/i,
     run: (m) => {
       const q = m[2].replace(/\b(on youtube|music|song|please)\b/gi, '').trim() || m[2];
+      if (/^(sonar|red alert|repulsor|holo boot)( sound)?$/i.test(q)) return null;
       // Stonic-style: the video plays inside Seas Watch, not in a browser tab.
       if (window.seasWatch?.search) {
         window.seasWatch.open();
@@ -246,6 +290,7 @@ export const SKILLS = [
     run: async (m) => {
       const target = m[1].trim();
       if (/^(my )?(todos?|tasks?|list|memory|memories|chat|settings)$/i.test(target)) return null;
+      if (/\bmode$/i.test(target)) return null;
       const key = target.toLowerCase().replace(/\s+/g, ' ').trim();
       if (isDesktop()) {
         const folderMap = {
@@ -491,6 +536,168 @@ export const SKILLS = [
         .map((t, i) => `${i + 1}. ${t.done ? '✔' : '○'} ${t.text}`)
         .join('\n');
       return { reply: `Today:\n${lines}` };
+    },
+  },
+  {
+    id: 'sys-load',
+    name: 'SYSTEM STATUS',
+    desc: 'Live CPU, memory and disk',
+    re: /\b(system status|system load|cpu (usage|load)|ram (usage|load)|memory usage|how busy is (?:my|the) (?:pc|computer)|live (?:metrics|stats))\b/i,
+    run: async () => {
+      if (!isDesktop()) {
+        return {
+          reply: `Live metrics need the PC app. This browser reports ${navigator.hardwareConcurrency || 'unknown'} CPU threads and ${navigator.deviceMemory ? `${navigator.deviceMemory} GB` : 'an unknown amount of'} memory.`,
+        };
+      }
+      try {
+        const s = await pcRun('system_status');
+        const top = (s.top || []).slice(0, 3).map((p) => `${p.name} ${p.mb} MB`).join(', ');
+        return {
+          reply:
+            `Live status for ${s.host}:\n` +
+            `• CPU: ${s.cpu_percent}% on ${s.cpus} threads\n` +
+            `• Memory: ${s.ram_used_percent}% used · ${s.ram_free_gb} GB free of ${s.ram_total_gb} GB\n` +
+            (s.disk_free_gb != null ? `• Disk free: ${s.disk_free_gb} GB\n` : '') +
+            `• Uptime: ${s.uptime_hours} h · ${s.process_count} processes\n` +
+            (top ? `• Heaviest: ${top}` : ''),
+        };
+      } catch (err) {
+        return { reply: `I could not read the metrics: ${err?.message || err}` };
+      }
+    },
+  },
+  {
+    id: 'processes',
+    name: 'PROCESSES',
+    desc: 'What is running',
+    re: /^(?:show |list |what are )?(?:my |the )?(?:running )?process(?:es)?(?: running)?$|^(?:task manager|top processes)$/i,
+    run: async () => {
+      if (!isDesktop()) return desktopOnly();
+      try {
+        const list = await pcRun('process_list', { limit: 8 });
+        const lines = list.processes.map((p, i) => `${i + 1}. ${p.name} — ${p.mb} MB (pid ${p.pid})`).join('\n');
+        return { reply: `${list.count} processes are running. The heaviest ones:\n${lines}` };
+      } catch (err) {
+        return { reply: `The process list failed: ${err?.message || err}` };
+      }
+    },
+  },
+  {
+    id: 'kill-process',
+    name: 'PROCESSES',
+    desc: 'Close a process by name',
+    re: /^(?:kill|end|stop|terminate|band karo)\s+(?:the\s+)?(?:process\s+|app\s+)?([a-z0-9._ -]{2,40})$/i,
+    run: async (m) => {
+      if (!isDesktop()) return desktopOnly();
+      try {
+        const result = await pcRun('process_kill', { name: m[1].trim() });
+        return { reply: `Closed ${result.process}.` };
+      } catch (err) {
+        return { reply: `I did not close it: ${err?.message || err}` };
+      }
+    },
+  },
+  {
+    id: 'network-audit',
+    name: 'NETWORK AUDIT',
+    desc: 'Latency, DNS and open ports',
+    re: /^(?:network audit|audit (?:my |the )?network|network (?:status|scan)|check (?:my |the )?network)$|^ping\s+([a-z0-9.-]{2,80})$|^is\s+([a-z0-9.-]{2,80})\s+(?:down|up|offline|online)$/i,
+    run: async (m, text) => {
+      const host = (m[1] || m[2] || '').trim() || '1.1.1.1';
+      if (isDesktop()) {
+        try {
+          const r = await pcRun('network_audit', { host });
+          const ports = (r.listening || []).slice(0, 8);
+          return {
+            reply:
+              `Network audit for ${r.host}:\n` +
+              `• DNS: ${r.addresses?.length ? r.addresses.join(', ') : 'no answer'}\n` +
+              `• Ping: ${r.reachable ? `${r.latency_ms != null ? `${r.latency_ms} ms` : 'answered'}` : 'no reply'}\n` +
+              (r.https ? `• HTTPS: ${r.https.ok ? `${r.https.status} in ${r.https.ms} ms` : `failed (${r.https.error || r.https.status})`}\n` : '') +
+              `• This PC: ${r.local_ip?.length ? r.local_ip.join(', ') : 'no network address'}\n` +
+              `• Listening ports: ${(r.listening || []).length}${ports.length ? ` (${ports.join(', ')})` : ''}`,
+          };
+        } catch (err) {
+          return { reply: `The audit failed: ${err?.message || err}` };
+        }
+      }
+      try {
+        const started = performance.now();
+        await fetch(`https://${host}/favicon.ico`, { mode: 'no-cors', cache: 'no-store' });
+        return { reply: `${host} answered in ${Math.round(performance.now() - started)} ms. Full audit (DNS, ports) needs the PC app.` };
+      } catch (err) {
+        return { reply: `${host} did not answer from this browser: ${err?.message || err}. A full audit needs the PC app.` };
+      }
+    },
+  },
+  {
+    id: 'purge',
+    name: 'PURGE PROTOCOL',
+    desc: 'Clear old temp files',
+    re: /^(?:purge (?:the )?temp(?:orary)?(?: files)?|clean (?:the )?temp(?:orary)?(?: files)?|clean up (?:my )?(?:pc|disk)|empty (?:the )?recycle bin)$/i,
+    run: async (m, text) => {
+      if (!isDesktop()) return desktopOnly();
+      const recycle = /recycle/i.test(text);
+      try {
+        const r = await pcRun('purge_temp', { hours: 24, recycle });
+        return {
+          reply:
+            `Purge done.\n• Removed ${r.files} temp files (${r.mb} MB) older than 24 hours\n` +
+            (recycle ? `• Recycle Bin emptied\n` : '') +
+            (r.failed ? `• ${r.failed} files were in use and stayed` : '• Nothing needed to stay'),
+        };
+      } catch (err) {
+        return { reply: `The purge failed: ${err?.message || err}` };
+      }
+    },
+  },
+  {
+    id: 'workspace-mode',
+    name: 'WORKSPACE MATRIX',
+    desc: 'Set up coding, gaming or study mode',
+    re: /^(?:start |open |launch |engage |activate )?(coding|code|gaming|game|research|study|chill|cinema|creative|editing|cyber|security)\s+mode(?:\s+(?:on|start))?$/i,
+    run: async (m) => {
+      const raw = m[1].toLowerCase();
+      const mode = /cod/.test(raw)
+        ? 'coding'
+        : /gam/.test(raw)
+          ? 'gaming'
+          : /research|study/.test(raw)
+            ? 'research'
+            : /chill|cinema/.test(raw)
+              ? 'chill'
+              : /creative|editing/.test(raw)
+                ? 'creative'
+                : 'cyber';
+      if (isDesktop()) {
+        try {
+          const r = await pcRun('workspace_mode', { mode });
+          return { reply: `${r.label} mode is up. Opened: ${r.opened.length ? r.opened.join(', ') : 'nothing new'}.` };
+        } catch (err) {
+          return { reply: `That workspace did not start: ${err?.message || err}` };
+        }
+      }
+      const sites = {
+        coding: 'https://github.com',
+        gaming: 'https://store.steampowered.com',
+        research: 'https://scholar.google.com',
+        chill: 'https://www.youtube.com',
+        creative: 'https://studio.youtube.com',
+        cyber: 'https://haveibeenpwned.com',
+      };
+      const url = sites[mode];
+      openUrl(url);
+      return { reply: `${mode} mode opened in the browser. The full setup (apps, windows, sound) needs the PC app.`, url };
+    },
+  },
+  {
+    id: 'hud-sound',
+    name: 'AUDIO MATRIX',
+    desc: 'Play a HUD sound',
+    re: /^(?:play\s+)?(?:the\s+)?(sonar|red alert|repulsor|holo boot)(?:\s+sound)?$/i,
+    run: (m) => {
+      hudSound(m[1].toLowerCase());
+      return { reply: `${m[1]} is playing.` };
     },
   },
   {
