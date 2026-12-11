@@ -22,6 +22,10 @@ compatibility_date = "2026-01-01"
 # Keep the dashboard variables and secrets on every deploy.
 keep_vars = true
 
+# Cloudflare is connected to this GitHub repo: every push to main runs the
+# build above and deploys the worker by itself. No token is needed in GitHub.
+# Deploy trigger: 2026-12-11.
+
 [build]
 command = "node scripts/web-build.mjs"
 
