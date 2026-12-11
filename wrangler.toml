@@ -24,13 +24,12 @@ keep_vars = true
 
 # Cloudflare is connected to this GitHub repo: every push to main runs the
 # build above and deploys the worker by itself. No token is needed in GitHub.
-# Deploy trigger: 2026-12-11b.
-
-# Some ISPs reset the connection to *.workers.dev, so the app also answers on
-# the business domain. Cloudflare creates the DNS record on deploy.
-routes = [
-  { pattern = "seas.bukharibrotherstechsolutions.com", custom_domain = true }
-]
+# Deploy trigger: 2026-12-11c.
+#
+# Custom domain: add it in the Cloudflare dashboard
+# (Workers & Pages → seas-ai-local → Settings → Domains & Routes →
+# Add → Custom domain → seas.bukharibrotherstechsolutions.com).
+# A `routes` entry here made the worker answer with error 1042.
 
 [build]
 command = "node scripts/web-build.mjs"
