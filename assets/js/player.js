@@ -325,8 +325,13 @@ async function search(query) {
       playAt(i);
       return;
     }
-  } catch {
-    /* worker offline: fall back to the browser */
+  } catch (err) {
+    const why = String(err?.message || err);
+    if (/sign in|login|401/i.test(why)) {
+      setState('Sign in karein — phir video list aa jayegi. Ya link paste karein.');
+      return;
+    }
+    /* worker offline or no result: fall back to the browser */
   }
 
   const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
