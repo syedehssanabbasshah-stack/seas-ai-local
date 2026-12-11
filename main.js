@@ -196,11 +196,26 @@ async function serveFile(request) {
 /* A cloud build is only trusted once it publishes version.json — the marker the
    live update loop reads. An older deployment without it is skipped, so the
    bundled UI of this installer is shown instead of a stale page. */
+/* Every network call gets a deadline. Without one a blocked or half-open
+   connection keeps the window on a blank page until Windows gives up. */
+function withTimeout(promise, ms, label) {
+  let timer = null;
+  const guard = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+  });
+  return Promise.race([promise, guard]).finally(() => {
+    if (timer) clearTimeout(timer);
+  });
+}
+
 async function cloudBuild() {
   if (!CLOUD_ENTRY) return null;
   try {
     const probe = new URL(`version.json?t=${Date.now()}`, CLOUD_ENTRY).toString();
-    const res = await net.fetch(probe, { headers: { 'cache-control': 'no-cache' } });
+    const res = await net.fetch(probe, {
+      headers: { 'cache-control': 'no-cache' },
+      signal: AbortSignal.timeout(7000),
+    });
     if (!res.ok) return null;
     const data = await res.json();
     if (!data || !data.build) return null;
@@ -234,7 +249,20 @@ async function showCloud(win, build) {
   await clearShellCaches();
   shellBuild = build.build;
   shellOnCloud = true;
-  await win.loadURL(CLOUD_ENTRY);
+  try {
+    await withTimeout(win.loadURL(CLOUD_ENTRY), 20000, 'cloud page load');
+  } catch (error) {
+    /* A stalled page leaves the window empty: stop it and let the caller show
+       the bundled copy instead. */
+    try {
+      win.webContents.stop();
+    } catch {
+      /* window may be gone */
+    }
+    shellBuild = '';
+    shellOnCloud = false;
+    throw error;
+  }
   console.log(`[seas] UI loaded from cloud: ${CLOUD_ENTRY} (${build.build})`);
 }
 
@@ -249,7 +277,11 @@ async function loadShell(win) {
         await clearShellCaches();
         shellBuild = build.build;
         shellOnCloud = true;
-        await win.loadURL(new URL('access?mode=signin', CLOUD_ENTRY).toString());
+        await withTimeout(
+          win.loadURL(new URL('access?mode=signin', CLOUD_ENTRY).toString()),
+          20000,
+          'sign-in page load',
+        );
         console.log('[seas] no session yet — showing the sign-in page');
         return;
       }
@@ -318,8 +350,16 @@ function registerPushToTalk() {
   console.log('[seas] push-to-talk key could not be registered');
 }
 
+/* A second copy of the app quits before Electron is ready, and
+   globalShortcut throws "cannot be used before the app is ready" there. Guard
+   the call so the copy exits with no error dialog. */
 app.on('will-quit', () => {
-  globalShortcut.unregisterAll();
+  if (!app.isReady()) return;
+  try {
+    globalShortcut.unregisterAll();
+  } catch {
+    /* nothing was registered */
+  }
 });
 
 /* ───────────────────── permissions ───────────────────── */
@@ -420,6 +460,7 @@ async function sessionWhoami() {
   try {
     const res = await net.fetch(new URL(`api/whoami?t=${Date.now()}`, CLOUD_ENTRY).toString(), {
       headers: { 'cache-control': 'no-cache' },
+      signal: AbortSignal.timeout(6000),
     });
     if (!res.ok) return null;
     return await res.json().catch(() => null);

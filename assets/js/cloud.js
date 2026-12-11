@@ -85,7 +85,8 @@ export const cloud = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...authHeaders() },
       body: JSON.stringify({ messages, tools, mode, stream: true }),
-      signal: AbortSignal.timeout(90000),
+      /* 45 s is enough for a short reply; a longer wait made the app look stuck. */
+      signal: AbortSignal.timeout(45000),
     });
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));

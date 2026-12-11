@@ -3,7 +3,7 @@
    ══════════════════════════════════════════════ */
 
 import { state, saveState } from './state.js';
-import { cloud, pcmToWav } from './cloud.js?v=5';
+import { cloud, pcmToWav } from './cloud.js?v=6';
 import { isDesktop, pcRun } from './desktop.js';
 
 const synth = window.speechSynthesis || null;

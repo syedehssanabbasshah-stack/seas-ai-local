@@ -11,7 +11,7 @@ import { state, persona, tone } from './state.js';
 import { runSkill } from './skills.js';
 import { searchMemories, listMemories } from './memory.js';
 import { isDesktop } from './desktop.js';
-import { cloud } from './cloud.js?v=5';
+import { cloud } from './cloud.js?v=6';
 import { mindReply } from './mind.js?v=2';
 import { localAsk, localStatus } from './local-engine.js';
 

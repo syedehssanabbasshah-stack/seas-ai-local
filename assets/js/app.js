@@ -5,7 +5,7 @@
 import { state, saveState, persona, tone, DEFAULTS } from './state.js';
 import { loadSite, site } from './config.js';
 import { renderSupport, bindSupport } from './support.js';
-import { displayName, initAuth, signedIn, signIn, signOut } from './auth.js?v=2';
+import { displayName, initAuth, signedIn, signIn, signOut } from './auth.js?v=3';
 import { respond } from './brain.js?v=8';
 import { SKILLS, getTodos, toggleTodo, removeTodo, addTodo } from './skills.js';
 import {
@@ -18,7 +18,7 @@ import {
 import { tts, stt, defaultVoice } from './voice.js?v=8';
 import { Starfield, createWave } from './character.js';
 import { Avatar } from './avatar.js?v=5';
-import { cloud } from './cloud.js?v=5';
+import { cloud } from './cloud.js?v=6';
 import { AgentTown } from './agents.js';
 import { Globe } from './globe.js';
 import { createTelemetry } from './telemetry.js';
@@ -229,6 +229,14 @@ async function send(rawText) {
   setOrb('thinking');
   $('#statusLine').textContent = `SYS · ${state.apiKey ? 'engine' : cloud.ready ? 'cloud worker' : 'local core'} · processing`;
 
+  /* A slow engine must not look like a frozen app: the status line counts the
+     wait, so the user sees that work is still going on. */
+  const startedAt = Date.now();
+  const ticker = setInterval(() => {
+    const secs = Math.round((Date.now() - startedAt) / 1000);
+    $('#statusLine').textContent = `SYS · waiting for an answer · ${secs}s`;
+  }, 1000);
+
   let result;
   try {
     result = await respond(text, ctx);
@@ -236,6 +244,7 @@ async function send(rawText) {
     result = { reply: `Core fault: ${err?.message || err}`, source: 'local', ms: 0 };
   }
 
+  clearInterval(ticker);
   typing.remove();
   setOrb('idle');
 

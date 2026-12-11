@@ -121,9 +121,21 @@ function loadGis() {
     s.src = GIS_SRC;
     s.async = true;
     s.defer = true;
-    s.onload = () => resolve();
-    s.onerror = () => reject(new Error('Google script load nahi hua.'));
+    /* A blocked or slow network must not freeze the sign-in button forever:
+       give the script 9 seconds, then fall back to the email link. */
+    const timer = setTimeout(() => reject(new Error('Google script load nahi hua (timeout).')), 9000);
+    s.onload = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    s.onerror = () => {
+      clearTimeout(timer);
+      reject(new Error('Google script load nahi hua.'));
+    };
     document.head.appendChild(s);
+  }).catch((error) => {
+    gisLoading = null;
+    throw error;
   });
   return gisLoading;
 }
@@ -134,6 +146,7 @@ async function googleSignIn(credential) {
     credentials: 'same-origin',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ credential }),
+    signal: AbortSignal.timeout(15000),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok || data.ok === false) throw new Error(data.error || 'Google sign-in nahi ho saka.');

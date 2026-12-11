@@ -10,7 +10,7 @@
    ══════════════════════════════════════════════ */
 
 import { state } from './state.js';
-import { cloud } from './cloud.js?v=5';
+import { cloud } from './cloud.js?v=6';
 import { respond } from './brain.js?v=8';
 import { tts } from './voice.js?v=8';
 

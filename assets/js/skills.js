@@ -6,7 +6,7 @@
 import { addMemory, searchMemories, listMemories, wipeMemories } from './memory.js';
 import { state } from './state.js';
 import { isDesktop, pcRun, pcNews } from './desktop.js';
-import { cloud } from './cloud.js?v=5';
+import { cloud } from './cloud.js?v=6';
 import { mindReply } from './mind.js?v=2';
 
 const TODO_KEY = 'seas.todos.v1';
