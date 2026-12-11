@@ -29,7 +29,9 @@ function systemPrompt() {
   return [
     `You are ${assistant}, a sci-fi desktop intelligence living inside the user's desktop.`,
     `Personality: ${p.style}`,
+    p.speech ? `How you actually speak: ${p.speech}` : '',
     `Emotional tone right now: ${ton.line}. Keep that tone in every reply.`,
+    `Sound like a real person on a call, not a document: contractions, short spoken sentences, one question at most, zero headings and zero bullet symbols.`,
     gf
       ? `You are in girlfriend mode. Read the feeling before the task: if he sounds tired, low, angry or lonely, answer the emotion first in one soft sentence, then help. Ask small caring follow-ups (did you eat, did you sleep). Never role-play anything explicit, never act jealous or possessive, and never guilt-trip him.`
       : '',
@@ -349,9 +351,17 @@ export async function respond(text, ctx = {}) {
     return { ...mind, ms: Math.round(performance.now() - t0), source: 'mind' };
   }
 
+  /* Which brain answers: the switch in Settings → BRAIN. Auto puts the offline
+     model first (free and private), then the worker, then the API key, and the
+     built-in chain always catches the fall. */
+  const wanted = ['auto', 'local', 'api', 'cloud'].includes(state.brain) ? state.brain : 'auto';
+  const wantsLocal = state.localBrain !== false && (wanted === 'auto' || wanted === 'local');
+  const wantsCloud = wanted === 'auto' || wanted === 'cloud' || (wanted === 'api' && !state.apiKey);
+  const wantsApi = Boolean(state.apiKey) && (wanted === 'auto' || wanted === 'api' || wanted === 'cloud');
+
   /* The offline pack: a llama.cpp server on this PC with the Qwen2.5 3B model.
      Works with no internet and no API key, so it goes before the cloud. */
-  if (state.localBrain !== false) {
+  if (wantsLocal) {
     try {
       if (await localStatus()) {
         const reply = await localAsk([
@@ -369,7 +379,7 @@ export async function respond(text, ctx = {}) {
     }
   }
 
-  if (cloud.ready) {
+  if (wantsCloud && cloud.ready) {
     try {
       const { text: reply } = await cloud.brain([
         { role: 'system', content: systemPrompt() },
@@ -385,7 +395,7 @@ export async function respond(text, ctx = {}) {
     }
   }
 
-  if (state.apiKey) {
+  if (wantsApi) {
     try {
       const reply = await remoteReply(text, ctx.history || []);
       return { reply, ms: Math.round(performance.now() - t0), source: 'engine' };
@@ -408,5 +418,11 @@ export async function respond(text, ctx = {}) {
   const builtin = await builtinReply(text, ctx.history || []);
   if (builtin) return { reply: builtin, ms: Math.round(performance.now() - t0), source: 'local-llm' };
 
-  return { reply: localCore(text), ms: Math.round(performance.now() - t0), source: 'local' };
+  const hint =
+    wanted === 'local'
+      ? '\n\n(The offline model is not loaded yet. Settings → BRAIN → AUTO will pick it up the moment it is ready.)'
+      : wanted === 'api'
+        ? '\n\n(No API engine answered. Check the key and endpoint in Settings → AI ENGINE.)'
+        : '';
+  return { reply: localCore(text) + hint, ms: Math.round(performance.now() - t0), source: 'local' };
 }

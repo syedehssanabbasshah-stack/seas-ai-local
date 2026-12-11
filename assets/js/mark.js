@@ -12,9 +12,9 @@
    ══════════════════════════════════════════════ */
 
 import { state, saveState } from './state.js';
-import { respond } from './brain.js?v=7';
+import { respond } from './brain.js?v=8';
 import { listMemories, removeMemory } from './memory.js';
-import { STUDIO_VOICES, tts } from './voice.js?v=7';
+import { STUDIO_VOICES, tts } from './voice.js?v=8';
 
 const KEY = 'seas.mark.v1';
 const $ = (sel) => document.querySelector(sel);
@@ -218,8 +218,12 @@ function bind() {
 
   on('#markVoice', 'change', (e) => {
     state.voice = e.target.value;
+    // "Device voice" here is the device engine, not a language.
+    if (state.voice === 'system') state.voiceEngine = 'device';
+    else if (state.voiceEngine === 'device') state.voiceEngine = 'auto';
     saveState();
     if ($('#voicePick')) $('#voicePick').value = state.voice;
+    if ($('#voiceEngine')) $('#voiceEngine').value = state.voiceEngine;
     hooks.addMsg('sys', `Voice → ${VOICE_LABELS[state.voice] || state.voice}`);
   });
 

@@ -11,8 +11,8 @@
 
 import { state } from './state.js';
 import { cloud } from './cloud.js?v=5';
-import { respond } from './brain.js?v=7';
-import { tts } from './voice.js?v=7';
+import { respond } from './brain.js?v=8';
+import { tts } from './voice.js?v=8';
 
 const KEY = 'seas.watch.v1';
 const $ = (sel, root = document) => root.querySelector(sel);

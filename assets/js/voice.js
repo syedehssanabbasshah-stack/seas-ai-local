@@ -335,6 +335,19 @@ export const tts = {
     this.speaking = false;
   },
 
+  /** The voices to try, best first. The device voice is always last, so a
+      reply is never silent just because the studio or offline voice failed. */
+  _order() {
+    const chosen = String(state.voiceEngine || 'auto').toLowerCase();
+    const studio = Boolean(cloud.ready || cloud.voice);
+    const offline = isDesktop() ? ['offline'] : [];
+    const last = [...offline, 'device'];
+    if (chosen === 'device' || chosen === 'system') return ['device'];
+    if (chosen === 'offline' || chosen === 'local') return last;
+    if (chosen === 'studio' || chosen === 'cloud') return studio ? ['studio', ...last] : last;
+    return [...(studio ? ['studio'] : []), ...last];
+  },
+
   /** speak(text) → Promise resolved when speech ends (or immediately if muted). */
   async speak(text, { onStart, onEnd, onError } = {}) {
     const clean = String(text || '')
@@ -353,36 +366,22 @@ export const tts = {
     if (gen !== speakGen) return;
 
     const lang = detectLang(clean);
-    if (state.voice === 'system') return this.speakSystem(clean, { onStart, onEnd, onError, lang, gen });
-    if (state.voice === 'local') {
+    /* One engine at a time, best first. A failure moves to the next engine, so
+       a reply is spoken in every setup: studio voice, offline voice, or the
+       device voice that ships with Windows. */
+    for (const engine of this._order()) {
+      if (gen !== speakGen) return;
       try {
-        return await this.speakLocal(clean, { onStart, onEnd, gen });
+        if (engine === 'studio') return await this.speakCloud(clean, { onStart, onEnd, gen });
+        if (engine === 'offline') return await this.speakLocal(clean, { onStart, onEnd, gen });
+        return await this.speakSystem(clean, { onStart, onEnd, onError, lang, gen });
       } catch (err) {
         if (gen !== speakGen) return;
         this.speaking = false;
-        this.lastError = `offline voice — ${err?.message || 'unavailable'}`;
+        this.lastError = `${engine} voice — ${err?.message || 'unavailable'}`;
         onError?.(this.lastError);
-        return this.speakSystem(clean, { onStart, onEnd, onError, lang, gen });
       }
     }
-    if (cloud.ready || cloud.voice) {
-      try {
-        return await this.speakCloud(clean, { onStart, onEnd, gen });
-      } catch (err) {
-        if (gen !== speakGen) return;
-        this.speaking = false;
-        this.lastError = `studio voice unreachable (${err?.message || 'request failed'})`;
-        onError?.(this.lastError);
-        // Offline first: the local pack speaks with Piper when the cloud cannot.
-        if (isDesktop()) {
-          try {
-            return await this.speakLocal(clean, { onStart, onEnd, gen });
-          } catch { /* the device voice is the last resort */ }
-        }
-        return this.speakSystem(clean, { onStart, onEnd, onError, lang, gen });
-      }
-    }
-    return this.speakSystem(clean, { onStart, onEnd, onError, lang, gen });
   },
 
   /** Tap-to-hear: always runs inside a real click, so phones allow the sound. */
@@ -601,6 +600,7 @@ export const tts = {
         u.onstart = () => {
           started = true;
           clearTimeout(watchdog);
+          this.engine = 'device';
           this.speaking = true;
           startSystemSync();
           if (onStart) {

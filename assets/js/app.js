@@ -6,7 +6,7 @@ import { state, saveState, persona, tone, DEFAULTS } from './state.js';
 import { loadSite, site } from './config.js';
 import { renderSupport, bindSupport } from './support.js';
 import { displayName, initAuth, signedIn, signIn, signOut } from './auth.js?v=2';
-import { respond } from './brain.js?v=7';
+import { respond } from './brain.js?v=8';
 import { SKILLS, getTodos, toggleTodo, removeTodo, addTodo } from './skills.js';
 import {
   addMemory,
@@ -15,7 +15,7 @@ import {
   wipeMemories,
   extractMemory,
 } from './memory.js';
-import { tts, stt, defaultVoice } from './voice.js?v=7';
+import { tts, stt, defaultVoice } from './voice.js?v=8';
 import { Starfield, createWave } from './character.js';
 import { Avatar } from './avatar.js?v=5';
 import { cloud } from './cloud.js?v=5';
@@ -23,7 +23,7 @@ import { AgentTown } from './agents.js';
 import { Globe } from './globe.js';
 import { createTelemetry } from './telemetry.js';
 import { localStt } from './local-stt.js?v=2';
-import { bootLine, localBoot } from './local-engine.js?v=1';
+import { bootLine, localBoot, localStatus } from './local-engine.js?v=2';
 import { pcNews } from './desktop.js';
 import { initMark, renderMark } from './mark.js?v=1';
 import { trackSession, newSession, adoptSession, renderHistory, getSession, deleteSession } from './sessions.js?v=1';
@@ -191,7 +191,7 @@ async function say(text, { ms = 0 } = {}) {
     onError: (message) => {
       if (studioWarned) return;
       studioWarned = true;
-      addMsg('sys', `Studio voice: ${message}`);
+      addMsg('sys', `Voice: ${message}`);
     },
   });
   channel?.classList.remove('live');
@@ -620,6 +620,81 @@ function bindSettings() {
   $('#apiKey').value = state.apiKey;
   if ($('#voicePick')) $('#voicePick').value = state.voice || 'auto';
 
+  /* Which voice speaks first. Every engine falls back to the next one, and the
+     device voice is always last, so a reply is never silent. */
+  const voiceEngine = $('#voiceEngine');
+  if (voiceEngine) {
+    voiceEngine.value = state.voiceEngine || 'auto';
+    voiceEngine.addEventListener('change', () => {
+      state.voiceEngine = voiceEngine.value || 'auto';
+      saveState();
+      const names = { auto: 'Auto', studio: 'Studio voice', offline: 'Offline voice', device: 'Device voice' };
+      addMsg('sys', `Voice engine → ${names[state.voiceEngine] || state.voiceEngine}`);
+      tts.speak('Voice engine set. Yeh Seas AI ki awaz hai.');
+    });
+  }
+
+  /* Which brain answers. AUTO puts the offline model first and attaches it by
+     itself the moment the download is complete. */
+  const brainSeg = $('#brainSeg');
+  const paintBrain = () => {
+    if (!brainSeg) return;
+    [...brainSeg.children].forEach((b) =>
+      b.classList.toggle('is-active', b.dataset.brain === (state.brain || 'auto'))
+    );
+  };
+  const refreshBrainState = async () => {
+    const out = $('#brainState');
+    if (!out) return;
+    let up = false;
+    try {
+      up = await localStatus({ force: true });
+    } catch {
+      up = false;
+    }
+    if (up) {
+      out.textContent = 'Offline model: attached — it answers first in AUTO, no internet needed.';
+      return;
+    }
+    let boot = null;
+    try {
+      boot = await localBoot();
+    } catch {
+      boot = null;
+    }
+    if (boot?.phase === 'downloading') {
+      out.textContent = `Offline model: downloading ${Math.round(Number(boot.percent) || 0)}% — AUTO attaches it when it is ready.`;
+    } else if (boot?.phase === 'loading') {
+      out.textContent = 'Offline model: loading — AUTO attaches it in a moment.';
+    } else if (boot?.phase === 'error') {
+      out.textContent = `Offline model: ${boot.error || 'stopped'} — AUTO resumes it on the next start.`;
+    } else {
+      out.textContent = state.apiKey
+        ? 'Offline model: not on this PC yet — your API engine answers.'
+        : 'Offline model: not on this PC yet — the built-in mind answers until it arrives.';
+    }
+  };
+  paintBrain();
+  refreshBrainState();
+  if (brainSeg) {
+    brainSeg.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-brain]');
+      if (!btn || btn.dataset.brain === (state.brain || 'auto')) return;
+      state.brain = btn.dataset.brain;
+      saveState();
+      paintBrain();
+      const names = {
+        auto: 'AUTO · offline model, then cloud, then API',
+        local: 'LOCAL MODEL · this PC only',
+        api: 'API · your endpoint and key',
+        cloud: 'CLOUD · the Seas worker',
+      };
+      addMsg('sys', `Brain → ${names[state.brain] || state.brain}`);
+      tts.speak(`Brain set to ${btn.textContent.trim()}.`);
+      refreshBrainState();
+    });
+  }
+
   const engineLine = () => {
     $('#engineState').textContent = state.apiKey
       ? `Engine linked → ${state.model} @ ${state.baseUrl}`
@@ -707,6 +782,10 @@ function bindSettings() {
   if (voicePick) {
     voicePick.addEventListener('change', () => {
       state.voice = voicePick.value || 'auto';
+      // "Device voice" in this list is the device engine, not a language.
+      if (state.voice === 'system') state.voiceEngine = 'device';
+      else if (state.voiceEngine === 'device') state.voiceEngine = 'auto';
+      if (voiceEngine) voiceEngine.value = state.voiceEngine;
       saveState();
       const line =
         state.voice === 'system'

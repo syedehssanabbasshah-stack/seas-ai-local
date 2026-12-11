@@ -432,6 +432,7 @@
             <button type="button" data-persona="friend">BEST FRIEND</button>
             <button type="button" data-persona="listener">LISTENER</button>
             <button type="button" data-persona="gf">GIRLFRIEND</button>
+            <button type="button" data-persona="sara">SARA · REAL</button>
           </div>
 
           <div class="field-row">
@@ -507,6 +508,16 @@
           </div>
 
           <div class="field">
+            <label for="voiceEngine">Voice engine <b>fallback on</b></label>
+            <select id="voiceEngine">
+              <option value="auto">Auto · best available</option>
+              <option value="studio">Studio · needs internet</option>
+              <option value="offline">Offline · on this PC</option>
+              <option value="device">Device voice · Windows</option>
+            </select>
+          </div>
+
+          <div class="field">
             <label for="voicePick">Studio voice <b>free · no key</b></label>
             <select id="voicePick">
               <option value="auto">Auto · native accent (Urdu + English)</option>
@@ -548,6 +559,16 @@
               <input type="range" id="pitch" min="0.4" max="1.6" step="0.05" value="1" />
             </div>
           </div>
+
+          <h3 class="sub-head">BRAIN</h3>
+          <p class="view-note">Kaunsa dimaag jawab de. AUTO sab se behtar available chunta hai — offline model download ho jaye to khud attach ho jata hai.</p>
+          <div class="seg wrap" id="brainSeg">
+            <button type="button" data-brain="auto">AUTO</button>
+            <button type="button" data-brain="local">LOCAL MODEL</button>
+            <button type="button" data-brain="api">API</button>
+            <button type="button" data-brain="cloud">CLOUD</button>
+          </div>
+          <p class="view-note tiny" id="brainState">Checking the offline model…</p>
 
           <h3 class="sub-head">AI ENGINE</h3>
           <p class="view-note">Without a key Seas uses its built-in local brain. Add any OpenAI-compatible endpoint to unlock full conversation.</p>
@@ -724,6 +745,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/js/app.js?v=33"></script>
+<script type="module" src="assets/js/app.js?v=34"></script>
 </body>
 </html>

@@ -7,7 +7,7 @@
    eye tracking, listening and thinking cues.
    ══════════════════════════════════════════════ */
 
-import { voiceSync } from './voice.js?v=7';
+import { voiceSync } from './voice.js?v=8';
 
 const TAU = Math.PI * 2;
 const rnd = Math.random;

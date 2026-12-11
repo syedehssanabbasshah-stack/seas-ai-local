@@ -6,7 +6,7 @@
    and falls back to its own local reasoning when not.
    ══════════════════════════════════════════════ */
 
-import { respond } from './brain.js?v=7';
+import { respond } from './brain.js?v=8';
 
 const PIXELS = [
   '..####..',
