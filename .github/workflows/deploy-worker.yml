@@ -1,16 +1,21 @@
-name: Deploy to Cloudflare Pages
+name: Deploy the Seas AI worker
 
 # Every push to main rebuilds the browser build (`npm run web:build` → dist-web/)
-# and publishes it to the Cloudflare **Pages** project `seas-ai-agent`.
+# and deploys it to the Cloudflare **Worker** `seas-ai-local` — the address the
+# desktop app and the website both load (cloud.json → seas-ai-local.<account>.workers.dev).
+#
+# The old Pages project `seas-ai-agent` is not used by the app, so publishing
+# there changed nothing on screen. This workflow targets the worker instead.
 #
 # Required repository secrets (Settings → Secrets and variables → Actions):
-#   CLOUDFLARE_API_TOKEN   Pages:Edit permission, created in
-#                          Cloudflare dashboard → My Profile → API Tokens
+#   CLOUDFLARE_API_TOKEN   token with **Workers Scripts: Edit**
+#                          (Cloudflare dashboard → My Profile → API Tokens →
+#                          Create token → template "Edit Cloudflare Workers")
 #   CLOUDFLARE_ACCOUNT_ID  dashboard → Workers & Pages → Account ID
 #
-# The web build needs no npm dependencies (it only copies files with Node), so
-# this workflow never installs Electron. The local brain stays on the PC:
-# Cloudflare cannot host or run the GGUF model or the llama.cpp/Piper binaries.
+# The build needs no npm dependencies (it only copies files with Node), so this
+# workflow never installs Electron. The local brain stays on the PC: Cloudflare
+# cannot host the GGUF model or the llama.cpp/Piper binaries.
 
 on:
   push:
@@ -22,7 +27,7 @@ permissions:
   deployments: write
 
 concurrency:
-  group: pages-deploy
+  group: worker-deploy
   cancel-in-progress: true
 
 jobs:
@@ -54,22 +59,35 @@ jobs:
               echo ""
               echo "| Secret | Where to get it |"
               echo "| --- | --- |"
-              echo "| \`CLOUDFLARE_API_TOKEN\` | Cloudflare dashboard → My Profile → API Tokens → Create token → **Cloudflare Pages: Edit** |"
+              echo "| \`CLOUDFLARE_API_TOKEN\` | Cloudflare dashboard → My Profile → API Tokens → Create token → template **Edit Cloudflare Workers** (Workers Scripts: Edit) |"
               echo "| \`CLOUDFLARE_ACCOUNT_ID\` | Cloudflare dashboard → Workers & Pages → **Account ID** |"
               echo ""
-              echo "Then run **Actions → Deploy to Cloudflare Pages → Run workflow**."
+              echo "Then run **Actions → Deploy the Seas AI worker → Run workflow**."
             } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Build the Pages folder
+      - name: Build the site
         run: npm run web:build
 
-      - name: Publish to Cloudflare Pages
+      # wrangler.toml names the worker `seas-ai-local` and points main at
+      # dist-web/_worker.js, so this is the exact file the app downloads.
+      - name: Deploy the worker
         if: steps.cf.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy dist-web --project-name=seas-ai-agent --branch=main
+          command: deploy
+
+      - name: Check the live build
+        if: steps.cf.outputs.ready == 'true'
+        run: |
+          for i in 1 2 3 4 5 6; do
+            body=$(curl -fsS "https://seas-ai-local.syedarida1673.workers.dev/version.json" || true)
+            echo "$body"
+            case "$body" in *'"build"'*) break;; esac
+            sleep 5
+          done
+          echo "Built locally: $(cat dist-web/version.json)"

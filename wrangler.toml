@@ -15,7 +15,7 @@
 # Variables: keep_vars = true keeps the variables and secrets that are set in the dashboard
 # (GOOGLE_CLIENT_ID, GEMINI_API_KEY, ...). Do not add them here.
 #
-name = "seas-ai-agent"
+name = "seas-ai-local"
 main = "dist-web/_worker.js"
 compatibility_date = "2026-01-01"
 
