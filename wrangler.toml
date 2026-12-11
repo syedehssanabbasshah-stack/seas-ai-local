@@ -24,7 +24,13 @@ keep_vars = true
 
 # Cloudflare is connected to this GitHub repo: every push to main runs the
 # build above and deploys the worker by itself. No token is needed in GitHub.
-# Deploy trigger: 2026-12-11.
+# Deploy trigger: 2026-12-11b.
+
+# Some ISPs reset the connection to *.workers.dev, so the app also answers on
+# the business domain. Cloudflare creates the DNS record on deploy.
+routes = [
+  { pattern = "seas.bukharibrotherstechsolutions.com", custom_domain = true }
+]
 
 [build]
 command = "node scripts/web-build.mjs"

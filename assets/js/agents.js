@@ -1,9 +1,10 @@
 /* ══════════════════════════════════════════════
    agents.js — Agent Town
-   A multi-agent workspace: four seats with their own
-   role, a shared task, and real thinking behind them.
-   Each seat answers with the brain when one is bound,
-   and falls back to its own local reasoning when not.
+   A pixel office where four local agents work at
+   their own desk. You walk in as the manager, pick
+   a seat with a click or press E next to it, and
+   give the task. The seat answers with the brain
+   when one is bound, and with its own rules when not.
    ══════════════════════════════════════════════ */
 
 import { respond } from './brain.js?v=8';
@@ -22,7 +23,6 @@ const PIXELS = [
 function sprite(color) {
   const el = document.createElement('div');
   el.className = 'sprite';
-  el.style.color = color;
   const shadows = [];
   PIXELS.forEach((row, y) => {
     [...row].forEach((ch, x) => {
@@ -31,15 +31,29 @@ function sprite(color) {
   });
   el.style.width = '2.6px';
   el.style.height = '2.6px';
-  el.style.marginLeft = 'auto';
-  el.style.marginRight = 'auto';
-  el.style.boxShadow = shadows.join(',');
+  el.style.margin = '0 auto';
   el.style.background = 'transparent';
+  el.style.boxShadow = shadows.join(',');
   return el;
 }
 
 const rand = (min, max) => min + Math.random() * (max - min);
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+
+/* ── the office ── */
+const DESKS = [
+  { x: 14, y: 78 },
+  { x: 38, y: 78 },
+  { x: 62, y: 78 },
+  { x: 86, y: 78 },
+];
+const SPOTS = {
+  board: { x: 16, y: 30 },
+  rack: { x: 84, y: 30 },
+  plant: { x: 66, y: 22 },
+  rug: { x: 50, y: 50 },
+};
 
 /* ── local reasoning, one per role (also the fallback) ── */
 const WORK = {
@@ -98,22 +112,25 @@ const ROLE_BRIEF = {
 };
 
 export const ROSTER = [
-  { name: 'HERMES-1', role: 'Researcher', color: '#35f0ff' },
-  { name: 'HERMES-2', role: 'Builder', color: '#7c5cff' },
-  { name: 'HERMES-3', role: 'Analyst', color: '#4dffa8' },
-  { name: 'HERMES-4', role: 'Critic', color: '#ffb13c' },
+  { name: 'ALICE', role: 'Researcher', color: '#35f0ff' },
+  { name: 'BOB', role: 'Builder', color: '#7c5cff' },
+  { name: 'CAROL', role: 'Analyst', color: '#4dffa8' },
+  { name: 'DAVE', role: 'Critic', color: '#ffb13c' },
 ];
 
 export class AgentTown {
-  constructor({ stage, logEl }) {
+  constructor({ stage, logEl, seatEl }) {
     this.stage = stage;
     this.logEl = logEl;
+    this.seatEl = seatEl;
     this.agents = [];
     this.deployed = false;
     this.turn = 0;
     this.busy = false;
     this.queue = [];
+    this.selected = null;
     this.walkTimer = null;
+    this.keys = new Set();
   }
 
   deploy() {
@@ -121,7 +138,17 @@ export class AgentTown {
     this.deployed = true;
     this.stage.innerHTML = '';
 
+    this.stage.append(
+      this.furn('rug', { x: 50, y: 52 }, 'Meeting rug'),
+      this.furn('board', { x: 15, y: 17 }, 'Whiteboard'),
+      this.furn('rack', { x: 85, y: 16 }, 'Server rack'),
+      this.furn('plant', { x: 66, y: 15 }, 'Plant')
+    );
+
     ROSTER.forEach((spec, i) => {
+      const desk = DESKS[i];
+      this.stage.append(this.furn('desk', desk, `${spec.role} desk`));
+
       const el = document.createElement('div');
       el.className = 'agent';
       el.style.color = spec.color;
@@ -129,37 +156,153 @@ export class AgentTown {
       const bubble = document.createElement('div');
       bubble.className = 'bubble';
 
-      el.appendChild(bubble);
-      el.appendChild(sprite(spec.color));
-
       const tag = document.createElement('div');
       tag.className = 'tag';
       tag.textContent = spec.role.toUpperCase();
-      el.appendChild(tag);
 
-      const x = 14 + i * 23;
-      const y = 45 + (i % 2 ? -14 : 16);
-      el.style.left = `${x}%`;
-      el.style.top = `${y}%`;
+      el.append(bubble, sprite(spec.color), tag);
+      el.style.left = `${desk.x}%`;
+      el.style.top = `${desk.y - 16}%`;
+      el.addEventListener('click', () => this.select(this.agents.find((a) => a.el === el)));
       this.stage.appendChild(el);
 
-      this.agents.push({ ...spec, el, bubble, x, y, status: 'idle', memory: [] });
+      this.agents.push({
+        ...spec,
+        el,
+        bubble,
+        tag,
+        desk,
+        home: { x: desk.x, y: desk.y - 16 },
+        status: 'idle',
+        memory: [],
+      });
     });
 
-    this.log('Agent Town online', '4 local seats ready. Assign a task.');
-    this.walkTimer = setInterval(() => this.wander(), 2600);
+    this.stage.append(this.manager());
+    this.log('Agent Town online', '4 local seats ready. Click a seat or press E next to it.');
+    this.paintSeat();
+    this.bindKeys();
+    this.walkTimer = setInterval(() => this.wander(), 3200);
+  }
+
+  furn(kind, pos, label) {
+    const el = document.createElement('i');
+    el.className = `furn f-${kind}`;
+    el.style.left = `${pos.x}%`;
+    el.style.top = `${pos.y}%`;
+    if (label) el.title = label;
+    return el;
+  }
+
+  manager() {
+    const el = document.createElement('div');
+    el.className = 'agent me';
+    el.id = 'townMe';
+    el.style.color = '#8ff0ff';
+    el.style.left = '50%';
+    el.style.top = '44%';
+
+    const tag = document.createElement('div');
+    tag.className = 'tag';
+    tag.textContent = 'YOU · MANAGER';
+
+    el.append(sprite('#8ff0ff'), tag);
+    this.me = { x: 50, y: 44, el };
+    return el;
+  }
+
+  bindKeys() {
+    if (this.keysBound) return;
+    this.keysBound = true;
+
+    document.addEventListener('keydown', (e) => {
+      if (!this.open()) return;
+      const t = (e.target?.tagName || '').toLowerCase();
+      if (t === 'input' || t === 'textarea' || e.target?.isContentEditable) return;
+      const k = e.key.toLowerCase();
+      const move = { arrowup: [0, -4], w: [0, -4], arrowdown: [0, 4], s: [0, 4], arrowleft: [-4, 0], a: [-4, 0], arrowright: [4, 0], d: [4, 0] };
+      if (move[k]) {
+        e.preventDefault();
+        this.walkMe(move[k][0], move[k][1]);
+        return;
+      }
+      if (k === 'e') {
+        e.preventDefault();
+        const near = this.nearest();
+        if (near) this.select(near);
+        document.querySelector('#taskInput')?.focus();
+      }
+    });
+  }
+
+  open() {
+    const drawer = document.querySelector('#drawer');
+    return Boolean(drawer && drawer.getAttribute('aria-hidden') === 'false');
+  }
+
+  walkMe(dx, dy) {
+    if (!this.me) return;
+    this.me.x = clamp(this.me.x + dx, 4, 96);
+    this.me.y = clamp(this.me.y + dy, 10, 88);
+    this.me.el.style.left = `${this.me.x}%`;
+    this.me.el.style.top = `${this.me.y}%`;
+  }
+
+  nearest() {
+    if (!this.me) return null;
+    let best = null;
+    let gap = 16;
+    for (const a of this.agents) {
+      const d = Math.hypot(a.home.x - this.me.x, a.home.y - this.me.y);
+      if (d < gap) {
+        gap = d;
+        best = a;
+      }
+    }
+    return best;
+  }
+
+  select(agent) {
+    if (!agent) return;
+    this.selected = agent;
+    for (const a of this.agents) a.el.classList.toggle('is-selected', a === agent);
+    this.paintSeat();
+    this.say(agent, `Baat karein — task likhein.`, 3600);
+    this.log('Seat', `${agent.name} selected`);
+  }
+
+  paintSeat() {
+    if (!this.seatEl) return;
+    const a = this.selected;
+    this.seatEl.textContent = a
+      ? `TALKING TO ${a.name} · ${a.role}`
+      : 'SEAT: AUTO — click an agent or press E next to one';
+  }
+
+  setStatus(agent, status) {
+    agent.status = status;
+    const label =
+      status === 'running'
+        ? 'RUNNING'
+        : status === 'queued'
+        ? 'QUEUED'
+        : status === 'done'
+        ? 'DONE'
+        : agent.role.toUpperCase();
+    agent.tag.textContent = label;
+    agent.el.classList.toggle('is-working', status === 'running');
+    agent.el.classList.toggle('is-done', status === 'done');
   }
 
   wander() {
+    if (this.busy) return;
     for (const a of this.agents) {
-      if (a.status !== 'idle' || Math.random() > 0.55) continue;
-      const x = Math.round(rand(8, 88));
-      const y = Math.round(rand(18, 82));
-      a.x = x;
-      a.y = y;
-      a.el.style.left = `${x}%`;
-      a.el.style.top = `${y}%`;
+      if (a.status !== 'idle' || Math.random() > 0.4) continue;
+      const spot = pick([a.home, SPOTS.board, SPOTS.rack, SPOTS.plant, SPOTS.rug]);
+      a.el.style.left = `${spot.x}%`;
+      a.el.style.top = `${spot.y}%`;
     }
+    if (this.me && Math.random() > 0.7) this.walkMe(rand(-6, 6), rand(-6, 6));
   }
 
   log(title, text) {
@@ -201,10 +344,10 @@ export class AgentTown {
   }
 
   async work(agent, task, context = '') {
-    agent.status = 'working';
-    agent.el.classList.add('is-working');
-    agent.el.style.left = `${Math.round(rand(30, 68))}%`;
-    agent.el.style.top = `${Math.round(rand(34, 66))}%`;
+    this.setStatus(agent, 'running');
+    /* walk to the desk and sit down */
+    agent.el.style.left = `${agent.home.x}%`;
+    agent.el.style.top = `${agent.home.y + 3}%`;
     this.say(agent, 'Working…', 2400);
 
     await wait(520 + Math.random() * 420);
@@ -214,13 +357,21 @@ export class AgentTown {
     if (agent.memory.length > 6) agent.memory.shift();
     this.say(agent, output, 7000);
     this.log(agent.name, output);
+    this.setStatus(agent, 'done');
 
-    agent.status = 'idle';
-    agent.el.classList.remove('is-working');
+    await wait(5200);
+    if (agent.status === 'done') this.setStatus(agent, 'idle');
     return output;
   }
 
-  /* ── assign one task to the next free seat ── */
+  pickSeat() {
+    if (this.selected) return this.selected;
+    const agent = this.agents[this.turn % this.agents.length];
+    this.turn += 1;
+    return agent;
+  }
+
+  /* ── assign one task to the picked seat ── */
   async assign(task, { context = '' } = {}) {
     const clean = String(task || '').trim();
     if (!clean) return null;
@@ -232,8 +383,8 @@ export class AgentTown {
     }
     this.busy = true;
 
-    const agent = this.agents[this.turn % this.agents.length];
-    this.turn += 1;
+    const agent = this.pickSeat();
+    this.setStatus(agent, 'queued');
     this.log(agent.name, `started — ${trim(clean)}`);
 
     const output = await this.work(agent, clean, context);
@@ -281,6 +432,7 @@ export class AgentTown {
     clearInterval(this.walkTimer);
     this.deployed = false;
     this.agents = [];
+    this.selected = null;
     this.queue = [];
     this.stage.innerHTML = '';
   }

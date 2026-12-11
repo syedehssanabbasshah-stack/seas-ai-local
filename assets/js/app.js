@@ -106,16 +106,7 @@ function addMsg(role, text, { reveal = false, image = '', mime = 'image/jpeg', v
       'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
     iframe.referrerPolicy = 'strict-origin-when-cross-origin';
     iframe.allowFullscreen = true;
-    const open = document.createElement('button');
-    open.type = 'button';
-    open.className = 'msg-video-open';
-    open.textContent = 'SEAS WATCH ↗ transcript · notes · deep analysis';
-    open.addEventListener('click', (e) => {
-      e.stopPropagation();
-      window.seasWatch?.open?.();
-      window.seasWatch?.play?.(video, '', '');
-    });
-    frame.append(iframe, open);
+    frame.append(iframe);
     bubble.appendChild(frame);
     scrollChat();
   }
@@ -1257,7 +1248,7 @@ function paletteCommands() {
     { label: 'Notes & memories', hint: 'NOTES', run: () => showView('memory') },
     { label: 'Skill matrix', hint: 'SKILLS', run: () => showView('skills') },
     { label: 'Agent town', hint: 'CHARACTER', run: () => showView('agents') },
-    { label: 'Seas Watch — YouTube desk', hint: 'WATCH', run: () => window.seasWatch?.open() },
+    { label: 'Seas Player — play a song or video', hint: 'PLAY', run: () => window.seasPlayer?.open() },
     { label: 'Session history', hint: 'HISTORY', run: () => showView('history') },
     { label: 'New chat session', hint: 'HISTORY', run: () => newChat() },
     { label: 'Clear transcript', hint: 'CHAT', run: () => $('#clearChat').click() },
@@ -1853,7 +1844,7 @@ function start() {
   new Starfield($('#starfield'));
   new Globe($('#globe'));
   wave = createWave($('#wave'));
-  town = new AgentTown({ stage: $('#townAgents'), logEl: $('#townLog') });
+  town = new AgentTown({ stage: $('#townAgents'), logEl: $('#townLog'), seatEl: $('#townSeat') });
 
   ctx.history = state.history;
   ctx.clearChat = () => {
@@ -1888,7 +1879,7 @@ function start() {
   bindSettings();
   initMark({ send, say, addMsg, syncWake });
   $('#markBtn')?.addEventListener('click', () => showView('mark'));
-  $('#watchBtn')?.addEventListener('click', () => window.seasWatch?.open());
+  $('#watchBtn')?.addEventListener('click', () => window.seasPlayer?.open());
   $('#newChat')?.addEventListener('click', newChat);
   initMic();
   tickClock();

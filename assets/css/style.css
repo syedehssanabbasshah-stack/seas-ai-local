@@ -296,6 +296,32 @@ button svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke
 .wcard-body p + p { margin-top: -3px; }
 .wcard.is-collapsed .wcard-body { display: none; }
 
+.wcard-kicker {
+  display: block;
+  padding: 7px 9px 0;
+  font: 500 7.6px/1 'JetBrains Mono', monospace;
+  font-style: normal;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #4fa8bd;
+}
+
+.world-sum {
+  margin-top: 9px;
+  padding: 8px 9px;
+  border: 1px dashed #1d2b38;
+  border-radius: 9px;
+  background: rgba(13, 21, 30, 0.6);
+}
+.world-sum b {
+  display: block;
+  margin-bottom: 3px;
+  font: 500 8px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.14em;
+  color: #8ff0ff;
+}
+.world-sum p { margin: 0; font-size: 9.4px; line-height: 1.55; color: #8fa1b3; }
+
 .feed-tap {
   margin: 11px 0 0;
   display: flex; align-items: center; gap: 6px;
@@ -870,15 +896,98 @@ button svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke
 .todo-list li span { flex: 1; min-width: 0; }
 .todo-list li button { width: 18px; }
 
-/* agent town */
+/* agent town — pixel office */
 .town {
   position: relative;
-  height: 220px;
+  height: 268px;
   border: 1px solid #16212c;
   border-radius: 11px;
-  background: radial-gradient(80% 80% at 50% 40%, #0d1a24, #080e14 75%);
+  background:
+    linear-gradient(180deg, #0b1722 0%, #0d1a24 55%, #111f2b 55%, #0a141d 100%);
   overflow: hidden;
   margin-bottom: 9px;
+  image-rendering: pixelated;
+}
+.town::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 42%, transparent 48%, rgba(3, 7, 11, 0.6) 100%);
+}
+
+/* furniture */
+.furn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: block;
+  pointer-events: none;
+}
+.furn.f-desk {
+  width: 34px; height: 16px;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #2a4557, #172934);
+  box-shadow: inset 0 1px 0 #3d6176, 0 6px 10px -6px #000;
+}
+.furn.f-desk::before { /* monitor */
+  content: '';
+  position: absolute;
+  left: 50%; top: -9px;
+  transform: translateX(-50%);
+  width: 13px; height: 9px;
+  border: 1px solid #3f7a90;
+  border-radius: 1px;
+  background: linear-gradient(180deg, #1b4a5c, #11303d);
+  box-shadow: 0 0 8px rgba(43, 215, 240, 0.35);
+}
+.furn.f-board {
+  width: 40px; height: 22px;
+  border: 1px solid #2f4a5e;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #16303f, #0e2029);
+  box-shadow: inset 0 0 0 1px rgba(143, 240, 255, 0.14);
+}
+.furn.f-board::before {
+  content: '';
+  position: absolute;
+  inset: 4px 5px;
+  background:
+    linear-gradient(90deg, rgba(143, 240, 255, 0.35) 0 40%, transparent 40%),
+    linear-gradient(90deg, rgba(143, 240, 255, 0.2) 0 70%, transparent 70%),
+    linear-gradient(90deg, rgba(143, 240, 255, 0.14) 0 55%, transparent 55%);
+  background-size: 100% 3px, 100% 3px, 100% 3px;
+  background-repeat: no-repeat;
+  background-position: 0 1px, 0 6px, 0 11px;
+}
+.furn.f-rack {
+  width: 20px; height: 30px;
+  border: 1px solid #2f4a5e;
+  border-radius: 2px;
+  background: repeating-linear-gradient(180deg, #13232e 0 4px, #0b1720 4px 8px);
+  box-shadow: inset 0 0 6px rgba(43, 215, 240, 0.18);
+}
+.furn.f-rack::after {
+  content: '';
+  position: absolute;
+  right: 3px; top: 4px;
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: #4dffa8;
+  box-shadow: 0 6px 0 #35f0ff, 0 12px 0 #ffb13c;
+}
+.furn.f-plant {
+  width: 14px; height: 18px;
+  border-radius: 50% 50% 3px 3px;
+  background: radial-gradient(circle at 50% 30%, #2f8f5e, #16513a 70%);
+  box-shadow: 0 8px 0 -2px #1d2f3a;
+}
+.furn.f-rug {
+  width: 122px; height: 54px;
+  border-radius: 6px;
+  background:
+    repeating-linear-gradient(90deg, rgba(43, 215, 240, 0.09) 0 3px, transparent 3px 14px),
+    rgba(18, 34, 46, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(43, 215, 240, 0.12);
 }
 .town-grid {
   position: absolute; inset: 0;
@@ -891,10 +1000,22 @@ button svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke
 .town-agents { position: absolute; inset: 0; }
 .agent {
   position: absolute;
+  z-index: 3;
   transform: translate(-50%, -50%);
   display: flex; flex-direction: column; align-items: center; gap: 2px;
-  transition: left 1.6s ease-in-out, top 1.6s ease-in-out;
+  transition: left 1.4s ease-in-out, top 1.4s ease-in-out;
+  cursor: pointer;
 }
+.agent.is-selected .sprite {
+  filter: drop-shadow(0 0 5px currentColor);
+}
+.agent.is-selected .tag {
+  opacity: 1;
+  border-bottom: 1px solid currentColor;
+}
+.agent.me { cursor: default; z-index: 4; transition: left 0.18s linear, top 0.18s linear; }
+.agent.me .tag { opacity: 0.9; }
+.agent.is-done .tag { color: #4dffa8; opacity: 1; }
 .agent .sprite { position: relative; }
 .agent .tag {
   font: 500 6.5px/1 'JetBrains Mono', monospace;
@@ -922,6 +1043,18 @@ button svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke
 .agent.has-bubble .bubble { opacity: 1; transform: translate(-50%, -6px) scale(1); }
 .agent.is-working .sprite { filter: drop-shadow(0 0 6px currentColor); animation: agentWork 1.1s infinite; }
 @keyframes agentWork { 50% { opacity: 0.55; } }
+
+.town-hint {
+  margin: 0 0 7px;
+  font: 400 8.8px/1.5 'JetBrains Mono', monospace;
+  color: #546a7c;
+}
+.town-seat {
+  margin: 0 0 6px;
+  font: 500 8.6px/1 'JetBrains Mono', monospace;
+  letter-spacing: 0.1em;
+  color: #7fe9fb;
+}
 
 .town-log { list-style: none; margin: 8px 0 0; padding: 0; max-height: 130px; overflow-y: auto; }
 .town-log li {

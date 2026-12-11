@@ -209,6 +209,6 @@ export function engineName() {
    panel and hooks, so a build that does not wire it still gets it. */
 if (typeof window !== 'undefined') {
   import('./mark.js?v=1').catch(() => {});
-  /* Seas Watch is self-mounting too: its node, overlay and styles. */
-  import('./watch.js?v=2').catch(() => {});
+  /* Seas Player is self-mounting too: its panel, list and styles. */
+  import('./player.js?v=1').catch(() => {});
 }

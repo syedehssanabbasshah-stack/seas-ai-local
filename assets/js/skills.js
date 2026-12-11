@@ -53,6 +53,9 @@ const openUrl = (url) => {
   return Boolean(w);
 };
 
+/** True while the Seas Player panel is on screen. */
+const playerOpen = () => Boolean(document.querySelector('#seasPlayer:not(.is-hidden)'));
+
 const findSite = (raw) => {
   const key = raw.toLowerCase().replace(/[^a-z0-9]/g, '').replace(/^(the|my)/, '');
   if (!key) return null;
@@ -271,11 +274,10 @@ export const SKILLS = [
     run: (m) => {
       const q = m[2].replace(/\b(on youtube|music|song|please)\b/gi, '').trim() || m[2];
       if (/^(sonar|red alert|repulsor|holo boot)( sound)?$/i.test(q)) return null;
-      // Stonic-style: the video plays inside Seas Watch, not in a browser tab.
-      if (window.seasWatch?.search) {
-        window.seasWatch.open();
-        window.seasWatch.search(q);
-        return { reply: `“${q}” Seas Watch mein khul raha hai — yahin play hoga, alag tab ki zaroorat nahi.` };
+      // Stonic-style: the video plays in the Seas Player panel, not in a browser tab.
+      if (window.seasPlayer?.search) {
+        window.seasPlayer.open(q);
+        return { reply: `“${q}” Seas Player mein khul raha hai — play/pause, next aur list wahin hai.` };
       }
       const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
       openUrl(url);
@@ -337,21 +339,61 @@ export const SKILLS = [
     },
   },
   {
-    id: 'seas-watch',
-    name: 'SEAS WATCH',
-    desc: 'Play a video inside the app',
-    re: /^(?:seas watch|watch)\s+(.+)$/i,
+    id: 'player',
+    name: 'SEAS PLAYER',
+    desc: 'Play a song or a video in the player',
+    re: /^(?:seas player|player)\s+(.+)$/i,
     run: (m) => {
       const query = m[1].trim();
-      if (window.seasWatch?.search) {
-        window.seasWatch.open();
-        window.seasWatch.search(query);
-        return { reply: `Opening Seas Watch — finding “${query}”.` };
+      if (window.seasPlayer?.search) {
+        window.seasPlayer.open(query);
+        return { reply: `Seas Player is finding “${query}”.` };
       }
-      return {
-        reply: `Seas Watch is not loaded in this build, so here are the YouTube results for “${query}”.`,
-        url: `https://www.youtube.com/results?search_query=${encodeURIComponent(query)}`,
-      };
+      return { reply: 'The player is not loaded in this build.' };
+    },
+  },
+  {
+    id: 'player-next',
+    name: 'PLAYER',
+    desc: 'Next video in the player',
+    re: /^(?:next video|next|agla|skip)\b/i,
+    run: () => {
+      if (!playerOpen()) return null;
+      window.seasPlayer?.next();
+      return { reply: 'Next one.' };
+    },
+  },
+  {
+    id: 'player-prev',
+    name: 'PLAYER',
+    desc: 'Previous video in the player',
+    re: /^(?:previous video|previous|prev|pichla)\b/i,
+    run: () => {
+      if (!playerOpen()) return null;
+      window.seasPlayer?.prev();
+      return { reply: 'Going back one.' };
+    },
+  },
+  {
+    id: 'player-pause',
+    name: 'PLAYER',
+    desc: 'Pause the player',
+    re: /^(?:pause|pause (?:the )?(?:video|music|song)|roko?|rok do|ruk jao)\b/i,
+    run: () => {
+      if (!playerOpen()) return null;
+      window.seasPlayer?.pause();
+      return { reply: 'Paused.' };
+    },
+  },
+  {
+    id: 'player-resume',
+    name: 'PLAYER',
+    desc: 'Resume the player',
+    re: /^(?:resume|unpause|continue|chalao)\b/i,
+    run: () => {
+      if (!playerOpen()) return null;
+      window.seasPlayer?.toggle();
+      return { reply: 'Playing again.' };
     },
   },
   {
@@ -361,9 +403,9 @@ export const SKILLS = [
     re: /(?:https?:\/\/)?(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?[^\s]*v=|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i,
     run: (m) => {
       const id = m[1];
-      // The player goes straight into the chat, the way Stonic plays a video.
+      // The player opens on the side and keeps playing while the chat scrolls.
       return {
-        reply: 'Video yahan chat mein chal rahi hai — player se play/pause karein. Poori transcript, timestamp notes aur deep analysis ke liye player ke neeche SEAS WATCH dabaein.',
+        reply: 'Video yahan chat mein chal rahi hai. Badi screen, next/previous aur poori list ke liye Seas Player dabaein.',
         video: id,
       };
     },
@@ -391,10 +433,9 @@ export const SKILLS = [
     desc: 'Search videos',
     re: /^(?:youtube|yt)\s+(.+)$/i,
     run: (m) => {
-      if (window.seasWatch?.search) {
-        window.seasWatch.open();
-        window.seasWatch.search(m[1].trim());
-        return { reply: `Seas Watch is finding “${m[1].trim()}”.` };
+      if (window.seasPlayer?.open) {
+        window.seasPlayer.open(m[1].trim());
+        return { reply: `Seas Player is finding “${m[1].trim()}”.` };
       }
       const url = `https://www.youtube.com/results?search_query=${encodeURIComponent(m[1])}`;
       openUrl(url);
