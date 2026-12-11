@@ -23,6 +23,8 @@ import { AgentTown } from './agents.js';
 import { Globe } from './globe.js';
 import { createTelemetry } from './telemetry.js';
 import { localStt } from './local-stt.js?v=2';
+import { owner, printOfBlob } from './owner.js?v=1';
+
 import { bootLine, localBoot, localStatus } from './local-engine.js?v=2';
 import { pcNews } from './desktop.js';
 import { initMark, renderMark } from './mark.js?v=1';
@@ -474,8 +476,112 @@ function channelSay(text, live = true) {
   $('#caption').textContent = text;
 }
 
+/* ── owner voice check ──
+   Voice input only counts when the speaker is the owner. The print is made on
+   this device and never leaves it. Typing is not affected. */
+
+function ownerGateOn() {
+  return Boolean(state.ownerLock) && owner.enrolled;
+}
+
+function paintOwner() {
+  const box = $('#ownerLock');
+  const strict = $('#ownerStrict');
+  const out = $('#ownerState');
+  if (box) box.checked = Boolean(state.ownerLock);
+  if (strict) strict.value = String(state.ownerStrict || 90);
+  const val = $('#ownerStrictVal');
+  if (val) val.textContent = `${state.ownerStrict || 90}%`;
+  if (!out) return;
+  if (owner.enrolled) {
+    const when = owner.data?.at ? new Date(owner.data.at).toLocaleDateString() : '';
+    out.textContent = `Owner voice set${when ? ` (${when})` : ''} · ${owner.data.samples} samples · match level ${owner.strict}%.`;
+  } else {
+    out.textContent = 'Owner voice set nahi — mic dabate hi setup shuru hoga.';
+  }
+}
+
+function ownerReject(score) {
+  const pct = Math.round(score * 100);
+  const line = $('#ownerScore');
+  if (line) line.textContent = `Last voice: ${pct}% match · level ${owner.strict}% — jawab nahi diya.`;
+  channelSay(`Not the owner (${pct}%) — ignored.`, false);
+  addMsg('sys', `Awaz owner ki nahi lagi (${pct}% match, level ${owner.strict}%). Jawab nahi diya. Settings → OWNER VOICE se level kam kar sakte hain.`);
+}
+
+async function ownerOk(print, quiet = false) {
+  if (!ownerGateOn()) return true;
+  if (!print) {
+    if (!quiet) channelSay('Voice check: awaz nahi mili — dobara bolein.', false);
+    return false;
+  }
+  const score = owner.match(print);
+  const pct = Math.round(score * 100);
+  const line = $('#ownerScore');
+  if (line) line.textContent = `Last voice: ${pct}% match · level ${owner.strict}%.`;
+  if (score * 100 >= owner.strict) return true;
+  if (quiet) {
+    channelSay(`Not the owner (${pct}%) — ignored.`, false);
+  } else {
+    ownerReject(score);
+  }
+  return false;
+}
+
+let settingUpVoice = false;
+
+async function voiceSetup() {
+  if (settingUpVoice) return;
+  if (!navigator.mediaDevices?.getUserMedia) {
+    addMsg('sys', 'Owner voice setup needs a microphone — this window cannot reach one.');
+    return;
+  }
+  settingUpVoice = true;
+  const btn = $('#ownerSetup');
+  if (btn) btn.disabled = true;
+  if (currentView !== 'chat') showView('chat');
+  addMsg('sys', 'Owner voice setup shuru. 3 samples hain, har sample 3 second ka. Aaram se bolein: “Hey Seas, yeh meri awaz hai.”');
+
+  const prints = [];
+  try {
+    for (let i = 1; i <= 3; i++) {
+      channelSay(`Sample ${i} of 3 — speak now…`, true);
+      setOrb('listening');
+      const print = await owner.record(3000, (p) => channelSay(`Sample ${i} of 3 — ${Math.round(p * 100)}%`));
+      setOrb('idle');
+      if (!print) {
+        addMsg('sys', 'Koi awaz nahi mili. Mic check karein, awaz thori oonchi karein, phir dobara koshish karein.');
+        channelSay('Setup stopped — no voice captured.', false);
+        return;
+      }
+      prints.push(print);
+      await wait(450);
+    }
+    const agree = owner.enroll(prints);
+    state.ownerLock = true;
+    saveState();
+    paintOwner();
+    const pct = Math.round((agree || 0) * 100);
+    addMsg(
+      'sys',
+      pct >= 80
+        ? `Owner voice saved (${pct}% self-match). Ab sirf aap ki awaz sun kar jawab dunga.`
+        : `Owner voice saved, lekin samples mein ${pct}% match tha. Behtar result ke liye “reset voice” kar ke shaant kamre mein dobara set karein.`
+    );
+    channelSay('Owner voice ready.', false);
+  } finally {
+    settingUpVoice = false;
+    if (btn) btn.disabled = false;
+    setOrb('idle');
+  }
+}
+
 async function startLocalMic(auto = false) {
   const btn = $('#micBtn');
+  if (state.ownerLock && !owner.enrolled) {
+    voiceSetup();
+    return;
+  }
   if (!localStt.supported) {
     addMsg('sys', 'On-device speech needs a microphone and WebAssembly — typing still works.');
     return;
@@ -506,6 +612,14 @@ async function stopLocalMic() {
     setOrb('idle');
     return;
   }
+  if (state.ownerLock) {
+    channelSay('Checking your voice…');
+    const print = await printOfBlob(blob);
+    if (!(await ownerOk(print))) {
+      setOrb('idle');
+      return;
+    }
+  }
   setOrb('thinking');
   channelSay('Transcribing on this device…');
   try {
@@ -529,22 +643,52 @@ async function stopLocalMic() {
   }
 }
 
+let micCapture = null;
+
+function dropCapture() {
+  micCapture?.cancel();
+  micCapture = null;
+}
+
+/** The mic runs beside speech recognition, so the same words can be checked
+    against the owner print before they reach the brain. */
+async function speakCheck(quiet = false) {
+  const cap = micCapture;
+  micCapture = null;
+  if (!cap) return true;
+  let print = null;
+  try {
+    print = await cap.stop();
+  } catch {
+    print = null;
+  }
+  if (!ownerGateOn()) return true;
+  if (!print) {
+    if (!quiet) addMsg('sys', 'Voice check: is baar awaz capture nahi hui — dobara bolein.');
+    return false;
+  }
+  return ownerOk(print);
+}
+
 function initMic() {
   const btn = $('#micBtn');
 
-  const onResult = (text) => {
+  const onResult = async (text) => {
+    const ok = await speakCheck();
+    if (!ok) return;
     if (!text) return;
     if (currentView !== 'chat') showView('chat');
     send(text);
   };
 
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', async () => {
     if (localMode) {
       stopLocalMic();
       return;
     }
     if (stt.active) {
       stt.stop();
+      dropCapture();
       btn.classList.remove('is-live');
       setOrb('idle');
       return;
@@ -553,12 +697,18 @@ function initMic() {
       startLocalMic();
       return;
     }
+    if (state.ownerLock && !owner.enrolled) {
+      voiceSetup();
+      return;
+    }
     tts.cancel();
     btn.classList.add('is-live');
+    if (state.ownerLock) micCapture = owner.watch();
     const ok = stt.start({
       mode: 'command',
       onResult,
       onState: (s, code) => {
+        if (s === 'ended' || s === 'error' || s === 'silent' || s === 'blocked') dropCapture();
         if (s === 'listening') {
           setOrb('listening');
           $('#channel').classList.remove('is-off');
@@ -585,16 +735,39 @@ function initMic() {
 }
 
 let wakeActive = false;
+let wakeCapture = null;
 
 function syncWake() {
   if (!stt.supported) return;
+  if (state.wake && !owner.enrolled && state.ownerLock) {
+    // Hands-free without an owner print would answer anyone in the room.
+    addMsg('sys', 'Wake word needs the owner voice first. Settings → OWNER VOICE → SET UP MY VOICE.');
+    return;
+  }
   if (state.wake && !wakeActive) {
     wakeActive = true;
+    /* The mic is recorded beside the wake listener, so the phrase that follows
+       “hey Seas” can be checked against the owner print before it is answered. */
+    const armWake = () => {
+      if (!ownerGateOn()) return;
+      wakeCapture?.cancel();
+      wakeCapture = owner.watch();
+    };
+    armWake();
     stt.start({
       mode: 'wake',
-      onResult: (text) => {
+      onResult: async (text) => {
         const m = text.toLowerCase().match(/\b(hey\s+)?(seas|seez|seaz)\b(.*)/);
         if (!m) return;
+        if (state.ownerLock) {
+          const cap = wakeCapture;
+          wakeCapture = null;
+          const print = cap ? await cap.stop() : null;
+          if (!(await ownerOk(print, true))) {
+            armWake();
+            return;
+          }
+        }
         const rest = (m[3] || '').replace(/^[,.\s]+/, '').trim();
         if (rest.length > 2) {
           if (currentView !== 'chat') showView('chat');
@@ -606,11 +779,16 @@ function syncWake() {
         }
       },
       onState: (s) => {
-        if (s === 'listening') $('#micChip').querySelector('span').textContent = 'WAKE ARMED';
+        if (s === 'listening') {
+          $('#micChip').querySelector('span').textContent = 'WAKE ARMED';
+          if (!wakeCapture) armWake();
+        }
       },
     });
   } else if (!state.wake && wakeActive) {
     wakeActive = false;
+    wakeCapture?.cancel();
+    wakeCapture = null;
     stt.stop();
   }
 }
@@ -640,6 +818,44 @@ function bindSettings() {
       const names = { auto: 'Auto', studio: 'Studio voice', offline: 'Offline voice', device: 'Device voice' };
       addMsg('sys', `Voice engine → ${names[state.voiceEngine] || state.voiceEngine}`);
       tts.speak('Voice engine set. Yeh Seas AI ki awaz hai.');
+    });
+  }
+
+  /* Owner voice — the setup runs once, then only that voice is answered. */
+  paintOwner();
+  const ownerSetupBtn = $('#ownerSetup');
+  if (ownerSetupBtn) {
+    ownerSetupBtn.addEventListener('click', () => voiceSetup());
+  }
+  const ownerResetBtn = $('#ownerReset');
+  if (ownerResetBtn) {
+    ownerResetBtn.addEventListener('click', () => {
+      owner.reset();
+      paintOwner();
+      const line = $('#ownerScore');
+      if (line) line.textContent = '';
+      addMsg('sys', 'Owner voice print delete ho gaya. Agli baar mic dabane par setup phir chalega.');
+    });
+  }
+  const ownerLockBox = $('#ownerLock');
+  if (ownerLockBox) {
+    ownerLockBox.addEventListener('change', () => {
+      state.ownerLock = ownerLockBox.checked;
+      saveState();
+      paintOwner();
+      if (state.ownerLock && !owner.enrolled) voiceSetup();
+      else addMsg('sys', state.ownerLock ? 'Owner lock ON — sirf aap ki awaz suni jayegi.' : 'Owner lock OFF — har awaz suni jayegi.');
+    });
+  }
+  const ownerStrict = $('#ownerStrict');
+  if (ownerStrict) {
+    ownerStrict.addEventListener('input', () => {
+      state.ownerStrict = Number(ownerStrict.value) || 90;
+      owner.setStrict(state.ownerStrict);
+      const val = $('#ownerStrictVal');
+      if (val) val.textContent = `${state.ownerStrict}%`;
+      saveState();
+      paintOwner();
     });
   }
 

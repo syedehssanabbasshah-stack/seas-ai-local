@@ -136,6 +136,8 @@ export const DEFAULTS = {
   voice: 'auto',
   voiceEngine: 'auto',
   brain: 'auto',
+  ownerLock: true,
+  ownerStrict: 90,
   history: [],
   assistantName: '',
   userName: '',

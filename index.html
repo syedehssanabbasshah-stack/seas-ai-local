@@ -560,6 +560,25 @@
             </div>
           </div>
 
+          <h3 class="sub-head">OWNER VOICE</h3>
+          <p class="view-note">Pehle apni awaz set karein. Uske baad Seas sirf aap ki awaz sun kar jawab dega — koi aur bolay to chup rahega. Aap ki awaz ka print isi device par rehta hai.</p>
+          <div class="field-row">
+            <button type="button" class="solid-btn" id="ownerSetup">SET UP MY VOICE</button>
+            <button type="button" class="ghost-btn" id="ownerReset">reset voice</button>
+          </div>
+          <div class="field">
+            <label for="ownerStrict">Match level <b id="ownerStrictVal">90%</b></label>
+            <input type="range" id="ownerStrict" min="70" max="98" step="1" value="90" />
+          </div>
+          <div class="field-row">
+            <label class="switch-row">
+              <input type="checkbox" id="ownerLock" checked />
+              <i></i><span>Sirf owner ki awaz suno</span>
+            </label>
+          </div>
+          <p class="view-note tiny" id="ownerState">Owner voice set nahi — mic dabate hi setup shuru hoga.</p>
+          <p class="view-note tiny" id="ownerScore"></p>
+
           <h3 class="sub-head">BRAIN</h3>
           <p class="view-note">Kaunsa dimaag jawab de. AUTO sab se behtar available chunta hai — offline model download ho jaye to khud attach ho jata hai.</p>
           <div class="seg wrap" id="brainSeg">
@@ -745,6 +764,6 @@
   </div>
 </div>
 
-<script type="module" src="assets/js/app.js?v=35"></script>
+<script type="module" src="assets/js/app.js?v=36"></script>
 </body>
 </html>

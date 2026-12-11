@@ -233,24 +233,87 @@ const MOODS = [
   },
 ];
 
+/* ── small talk the local core can answer properly ──
+   The reply always answers what was just said: a greeting gets a greeting, a
+   question gets the topic that was actually asked about. */
+
+const URDU_SCRIPT = /[\u0600-\u06FF]/;
+const ROMAN_URDU =
+  /\b(hai|hain|nahi|nahin|kya|kyun|aap|tum|main|hum|kar|raha|rahi|rahe|hoon|hun|mujhe|aapko|yeh|woh|bhai|theek|acha|accha|karna|sakte|sakta|chahiye|matlab|kaise|kahan|abhi|phir|bhi|sirf|liye|wala|wali|kuch|bahut|bohot|zyada|hoga|hogi|karo|karein|bolo|batao|batayein|sunao|suno|haal|kaam)\b/gi;
+
+const isUrdu = (t) => URDU_SCRIPT.test(t) || (t.match(ROMAN_URDU) || []).length >= 2;
+
+const GREETING =
+  /^(hy+|hii+|hi|hey+|hel+o+|salam+|ass?alam\w*|aoa|hola|yo|sup|gm|good (morning|afternoon|evening|night)|(kya|kia) haal\w*|kaise hoh?|kais[ae] h[ao]|how are (you|u)|how('s| is) it going)[\s!.?,]*$/i;
+const THANKS = /^(thanks?|thank you|thx|ty|shukriya|jazak\w*|meherbani)[\s!.?]*$/i;
+const BYE = /^(bye+|good ?bye|good night|shab ?ba ?khair|allah hafiz|khuda hafiz|see you|phir milte\w*)[\s!.?]*$/i;
+
+const clipWords = (t, n = 9) => {
+  const words = String(t || '').replace(/\s+/g, ' ').trim().split(' ');
+  const head = words.slice(0, n).join(' ');
+  return words.length > n ? `${head}…` : head;
+};
+
+function dayPart() {
+  const h = new Date().getHours();
+  if (h < 5) return 'still awake';
+  if (h < 12) return 'good morning';
+  if (h < 17) return 'good afternoon';
+  if (h < 22) return 'good evening';
+  return 'late night';
+}
+
 function localCore(text) {
   const p = persona();
-  const t = text.trim();
+  const t = String(text || '').trim();
   const lower = t.toLowerCase();
-  const opener = pick(p.openers);
   const gf = p.id === 'gf';
+  const urdu = isUrdu(t);
+  const name = String(state.userName || '').trim();
+  const you = name ? `, ${name}` : '';
 
-  if (gf) {
-    const mood = MOODS.find((m) => m.re.test(lower));
-    if (mood) return pick(mood.lines);
+  /* A greeting is a greeting back — never an unrelated line. */
+  if (GREETING.test(t)) {
+    if (urdu) {
+      const lines = [
+        `Salam${you}! Main yahan hoon. Bataiye, kya karna hai?`,
+        `Salam${you}. ${dayPart()} — sunao, kya chal raha hai?`,
+        `Salam${you}! Theek hoon. Aap kaise hain?`,
+      ];
+      return pick(lines);
+    }
+    const lines = [
+      `Hey${you}. ${dayPart().charAt(0).toUpperCase()}${dayPart().slice(1)} — what do you need?`,
+      `Hello${you}. I am here. Tell me what you want to do.`,
+      `Hi${you}. All systems are up. What is the plan?`,
+    ];
+    return gf ? `Hey you… I was waiting. How was your day?` : pick(lines);
   }
 
-  if (/\b(who am i|what do you know about me)\b/.test(lower)) {
+  if (THANKS.test(t)) {
+    return urdu ? 'Koi baat nahi. Aur kuch chahiye to bataiye.' : 'Any time. Say the word if you need more.';
+  }
+
+  if (BYE.test(t)) {
+    return urdu ? 'Allah hafiz. Main yahan hi hoon jab zaroorat ho.' : 'Talk soon. I will be right here.';
+  }
+
+  if (/\b(who are you|your name|what are you|tum kaun|aap kaun|tumhara naam|aapka naam)\b/.test(lower)) {
+    if (urdu) return `Main ${p.label} hoon — aap ka apna Seas AI, isi device par. Aap ki awaz sun kar jawab deta hoon.`;
+    return `I am ${p.label}, your Seas AI on this device. I answer your voice and I keep your memories here.`;
+  }
+
+  if (/\b(who am i|what do you know about me|mere baare)\b/.test(lower)) {
     const mems = listMemories();
     if (!mems.length) {
       return 'Nothing yet — the memory core is empty. Say “remember that …” and I will keep it on this device.';
     }
     return `Here is what I hold:\n${mems.slice(0, 6).map((m) => `• ${m.text}`).join('\n')}`;
+  }
+
+  if (gf) {
+    const mood = MOODS.find((m) => m.re.test(lower));
+    if (mood) return pick(mood.lines);
   }
 
   const remembered = searchMemories(t);
@@ -260,31 +323,28 @@ function localCore(text) {
 
   const topic = TOPICS.find((x) => x.re.test(lower));
   if (topic) {
-    return `${opener} ${pick(topic.lines)}`;
+    const line = pick(topic.lines);
+    return urdu
+      ? `${line} ${clipWords(t, 6)} par main isi tarah aage barhta hoon — bataiye pehla step kya karna hai?`
+      : `${line} On “${clipWords(t, 6)}” — tell me the first step and I will stay with it.`;
   }
 
-  if (/^(why|how|what|who|when|where|which|should|can|could|would|is|are|do|does)\b/.test(lower) || /\?$/.test(t)) {
-    const notes = [
-      'I can reason this through properly once an AI engine is connected in SYSTEM — right now I am running on the local core, which is fast, private and a little blunt.',
-      'That one deserves a better answer than my offline rules can give. Add an engine endpoint in SYSTEM and ask me again.',
-      'Locally I cannot research that. My skills are deterministic — open, play, search, calculate, remember. Point me at an AI endpoint and I will actually think.',
-    ];
-    if (!engineNoteShown) engineNoteShown = true;
-    return `${opener} ${pick(notes)}`;
+  if (/^(why|how|what|who|when|where|which|should|can|could|would|is|are|do|does|kya|kaise|kyun|kab|kahan|kaun)\b/.test(lower) || /\?$/.test(t)) {
+    return urdu
+      ? `Aap ne poocha “${clipWords(t, 8)}”. Is ka poora jawab AI engine ke bina nahi de sakta — Settings → BRAIN mein API key ya offline model add karein. Tab tak main maths, time, notes, apps aur yaad rakhna kar sakta hoon.`
+      : `You asked “${clipWords(t, 8)}”. I can answer that properly only with an AI engine attached — add an API key or the offline model in Settings → BRAIN. Until then I can do maths, time, notes, apps and memory.`;
   }
 
-  const generic = gf
-    ? [
-        'I am listening, properly. Give me a little more and I will stay with it.',
-        'Hmm. And how are you feeling about that, honestly?',
-        'Okay, I hear you. Do you want me to just listen, or help you do something about it?',
-      ]
-    : [
-        'I am listening. Give me a little more and I will work with it.',
-        'Noted. What would you like me to do with that?',
-        'Understood. Want me to open something, note it, or just keep talking?',
-      ];
-  return `${opener} ${pick(generic)}`;
+  if (gf) {
+    return pick([
+      `Hmm, “${clipWords(t, 6)}” — how are you feeling about that, honestly?`,
+      'Okay, I hear you. Do you want me to just listen, or help you do something about it?',
+    ]);
+  }
+
+  return urdu
+    ? `Samajh gaya: “${clipWords(t, 8)}”. Aap kya chahte hain — koi app kholein, note banayein, ya simple jawab doon?`
+    : `Understood — “${clipWords(t, 8)}”. Do you want me to open something, note it down, or answer it directly?`;
 }
 
 /* ───────────────────────── built-in local LLM ───────────────────────── */
