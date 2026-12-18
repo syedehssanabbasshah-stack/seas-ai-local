@@ -3,7 +3,7 @@
    ══════════════════════════════════════════════ */
 
 import { state, saveState } from './state.js';
-import { cloud, pcmToWav } from './cloud.js?v=6';
+import { cloud, pcmToWav } from './cloud.js?v=7';
 import { isDesktop, pcRun } from './desktop.js';
 
 const synth = window.speechSynthesis || null;
@@ -102,6 +102,15 @@ function voiceFor(lang) {
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/* The chosen emotional tone also colours the voice itself, not only the words. */
+const TONE_WORDS = {
+  warm: 'warm, friendly',
+  romantic: 'soft, affectionate',
+  playful: 'playful, cheerful',
+  calm: 'calm, relaxed',
+  honest: 'sincere, direct',
+};
 
 /** Split an answer at sentence ends: long single utterances get cut off by
     Chrome (and never start at all on iOS), short pieces always play. */
@@ -405,7 +414,8 @@ export const tts = {
       male,
       detectLang(text),
       state.voice || 'auto',
-      state.rate
+      state.rate,
+      TONE_WORDS[state.tone] || 'warm, friendly'
     );
     if (!audio) throw new Error('no audio');
     const type = String(mime || '');

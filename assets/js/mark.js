@@ -14,7 +14,7 @@
 import { state, saveState } from './state.js';
 import { respond } from './brain.js?v=8';
 import { listMemories, removeMemory } from './memory.js';
-import { STUDIO_VOICES, tts } from './voice.js?v=8';
+import { STUDIO_VOICES, tts } from './voice.js?v=9';
 
 const KEY = 'seas.mark.v1';
 const $ = (sel) => document.querySelector(sel);

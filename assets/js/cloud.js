@@ -137,10 +137,10 @@ export const cloud = {
     return { text: String(text || '').trim(), raw: final };
   },
 
-  async tts(text, male, lang, voice, rate) {
+  async tts(text, male, lang, voice, rate, tone) {
     const data = await this.post(
       '/api/tool/tts',
-      { text: String(text).slice(0, 1200), male: Boolean(male), lang: lang || '', voice: voice || 'auto', rate: Number(rate) || 1 },
+      { text: String(text).slice(0, 1200), male: Boolean(male), lang: lang || '', voice: voice || 'auto', rate: Number(rate) || 1, tone: tone || '' },
       { timeout: 20000 },
     );
     if (!data.audio) throw new Error('no audio');

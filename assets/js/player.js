@@ -6,7 +6,7 @@
    previous, pause, or a number from the list.
    ══════════════════════════════════════════════ */
 
-import { cloud } from './cloud.js?v=6';
+import { cloud } from './cloud.js?v=7';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

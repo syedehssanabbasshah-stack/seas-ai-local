@@ -15,10 +15,10 @@ import {
   wipeMemories,
   extractMemory,
 } from './memory.js';
-import { tts, stt, defaultVoice } from './voice.js?v=8';
+import { tts, stt, defaultVoice } from './voice.js?v=9';
 import { Starfield, createWave } from './character.js';
 import { Avatar } from './avatar.js?v=5';
-import { cloud } from './cloud.js?v=6';
+import { cloud } from './cloud.js?v=7';
 import { AgentTown } from './agents.js';
 import { Globe } from './globe.js';
 import { createTelemetry } from './telemetry.js';

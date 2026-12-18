@@ -315,12 +315,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms))
 const LANGNAME = { urdu: 'Urdu', hindi: 'Hindi', arabic: 'Arabic', punjabi: 'Punjabi', pashto: 'Pashto', persian: 'Persian', french: 'French', german: 'German', spanish: 'Spanish', turkish: 'Turkish', russian: 'Russian', chinese: 'Mandarin Chinese', japanese: 'Japanese', korean: 'Korean' }
 function langStyle(lang) {
   const k = String(lang || '').toLowerCase()
-  if (k === 'urdu' || k === 'ur' || k === 'ur-pk') return 'Say in fluent, natural native Urdu with an authentic Pakistani accent, reading every single word: '
-  if (k === 'roman') return 'The text is Urdu written in English letters. Say it in fluent, natural native Urdu with an authentic Pakistani accent, reading every single word: '
-  if (LANGNAME[k]) return 'Say in fluent, natural native ' + LANGNAME[k] + ' with an authentic native accent, reading every single word: '
-  return 'Say in clear, natural, friendly English, reading every single word: '
+  if (k === 'urdu' || k === 'ur' || k === 'ur-pk') return 'Speak in fluent, natural, conversational Pakistani Urdu with a warm human tone and correct Urdu pronunciation. Read every word clearly: '
+  if (k === 'roman') return 'The text below is Urdu written in English letters (Roman Urdu). Speak it as natural, fluent Pakistani Urdu — pronounce every word the Urdu way, never read it as English. Read every word clearly: '
+  if (LANGNAME[k]) return 'Speak in fluent, natural native ' + LANGNAME[k] + ' with an authentic native accent, reading every single word: '
+  return 'Speak in clear, natural, friendly English, reading every single word: '
 }
-function withTone(st, tone) { const k = String(tone || '').replace(/[^a-z, ]/gi, '').slice(0, 60).trim(); return k ? st.replace(/^Say in /, 'Say in a ' + k + ' tone, in ') : st }
+function withTone(st, tone) {
+  const k = String(tone || '').replace(/[^a-z, ]/gi, '').slice(0, 60).trim()
+  if (!k) return st
+  if (/^Speak in /.test(st)) return st.replace(/^Speak in /, 'Speak in a ' + k + ' tone, in ')
+  return 'Speak in a ' + k + ' tone. ' + st
+}
 /* ---------- studio voices: free, no key ----------
    ElevenLabs is gone. The voice list follows the VoiceStudio presets: one
    natural voice per language from the free read-aloud service (Google's
@@ -344,6 +349,85 @@ const URDU_ONLY = /[\u0679\u0688\u0691\u06BA\u06D2\u06BE\u06C1\u06CC\u06AF\u06D3
    native voice when the client does not send a code. */
 const SPOKEN = new Set(['en','ur','hi','ar','bn','pa','gu','ta','te','kn','ml','th','he','iw','el','ru','ja','zh','ko','fa','tr','es','fr','de','it','pt','nl','id','vi','pl','uk','ms','ne','si','sw'])
 const TL_ALIAS = { zh: 'zh-CN', he: 'iw', iw: 'iw', ja: 'ja', ko: 'ko' }
+const ROMAN_HINT = /\b(hai|hain|nahi|nahin|kya|kyun|aap|tum|main|hum|kar|raha|rahi|rahe|hoon|hun|mujhe|aapko|yeh|woh|bhai|theek|acha|accha|karna|sakte|sakta|chahiye|matlab|kaise|kahan|abhi|phir|bhi|sirf|liye|wala|wali|kuch|bahut|bohot|zyada|hoga|hogi|karo|karein|bolo|batayein)\b/gi
+/* ---------- Roman Urdu → Urdu script (for the free voice) ----------
+   Google's free Urdu voice reads Urdu letters naturally, but reads Latin
+   letters with an English accent. Replies are often Roman Urdu, so the words
+   are written in Urdu letters before the free voice speaks them. English
+   words that are not in the list stay as they are. */
+const ROMAN_PHRASES = [
+  ['assalam o alaikum', 'السلام علیکم'], ['assalam-o-alaikum', 'السلام علیکم'], ['assalamualaikum', 'السلام علیکم'], ['asalam o alaikum', 'السلام علیکم'],
+  ['wa alaikum assalam', 'وعلیکم السلام'], ['waalaikum assalam', 'وعلیکم السلام'], ['khuda hafiz', 'خدا حافظ'], ['allah hafiz', 'اللہ حافظ'],
+  ['kya haal hai', 'کیا حال ہے'], ['kya haal hain', 'کیا حال ہیں'], ['kya hal hai', 'کیا حال ہے'], ['theek hai', 'ٹھیک ہے'], ['thik hai', 'ٹھیک ہے'],
+  ['aap kaise hain', 'آپ کیسے ہیں'], ['aap kaise ho', 'آپ کیسے ہو'], ['kaise ho', 'کیسے ہو'], ['kaise hain', 'کیسے ہیں'],
+  ['main theek hoon', 'میں ٹھیک ہوں'], ['main theek hun', 'میں ٹھیک ہوں'], ['kya kar rahe ho', 'کیا کر رہے ہو'], ['kya ho raha hai', 'کیا ہو رہا ہے'],
+  ['jazakallah', 'جزاک اللہ'], ['insha allah', 'ان شاء اللہ'], ['mashallah', 'ماشاءاللہ'], ['alhamdulillah', 'الحمدللہ'], ['subhanallah', 'سبحان اللہ'],
+  ['seas ai', 'سیز اے آئی'], ['thank you', 'تھینک یو'], ['good morning', 'گڈ مارننگ'], ['good night', 'گڈ نائٹ'],
+]
+const ROMAN_WORDS = {
+  main: 'میں', mein: 'میں', men: 'میں', mai: 'میں', hum: 'ہم', ham: 'ہم', aap: 'آپ', ap: 'آپ', tum: 'تم', tu: 'تو', woh: 'وہ', wo: 'وہ', yeh: 'یہ', ye: 'یہ',
+  is: 'اس', us: 'اس', in: 'ان', un: 'ان', mera: 'میرا', meri: 'میری', mere: 'میرے', tera: 'تیرا', teri: 'تیری', tere: 'تیرے',
+  aapka: 'آپ کا', aapki: 'آپ کی', aapke: 'آپ کے', apna: 'اپنا', apni: 'اپنی', apne: 'اپنے', hamara: 'ہمارا', hamari: 'ہماری', hamare: 'ہمارے',
+  tumhara: 'تمہارا', tumhari: 'تمہاری', tumhare: 'تمہارے', iska: 'اس کا', iski: 'اس کی', iske: 'اس کے', uska: 'اس کا', uski: 'اس کی', uske: 'اس کے',
+  inka: 'ان کا', inki: 'ان کی', inke: 'ان کے', unka: 'ان کا', unki: 'ان کی', unke: 'ان کے', jiska: 'جس کا', jiski: 'جس کی', jiske: 'جس کے',
+  kiska: 'کس کا', kiski: 'کس کی', kiske: 'کس کے', sabka: 'سب کا', sabki: 'سب کی', sabke: 'سب کے',
+  mujhe: 'مجھے', mjhe: 'مجھے', muje: 'مجھے', mujhy: 'مجھے', mujhko: 'مجھ کو', tujhe: 'تجھے', tumhe: 'تمہیں', tumhen: 'تمہیں', aapko: 'آپ کو', apko: 'آپ کو',
+  humein: 'ہمیں', hamein: 'ہمیں', hmein: 'ہمیں', unhe: 'انہیں', usko: 'اس کو', isko: 'اس کو', inko: 'ان کو', unko: 'ان کو', jisko: 'جس کو', jise: 'جسے', kise: 'کسے', kisko: 'کس کو',
+  hai: 'ہے', hain: 'ہیں', hain: 'ہیں', hoon: 'ہوں', hun: 'ہوں', hu: 'ہوں', ho: 'ہو', hy: 'ہے', hona: 'ہونا', hota: 'ہوتا', hoti: 'ہوتی', hote: 'ہوتے',
+  hua: 'ہوا', hui: 'ہوئی', hue: 'ہوئے', tha: 'تھا', thi: 'تھی', the: 'تھے',
+  karna: 'کرنا', krna: 'کرنا', karta: 'کرتا', krta: 'کرتا', karti: 'کرتی', krti: 'کرتی', karte: 'کرتے', krte: 'کرتے', kar: 'کر', karo: 'کرو', kro: 'کرو',
+  karein: 'کریں', karen: 'کریں', kren: 'کریں', karun: 'کروں', karunga: 'کروں گا', karungi: 'کروں گی', kiya: 'کیا', kia: 'کیا', kiye: 'کیے',
+  ki: 'کی', ke: 'کے', ka: 'کا', ko: 'کو', se: 'سے', par: 'پر', pe: 'پر', tak: 'تک', aur: 'اور', or: 'اور', ya: 'یا', lekin: 'لیکن', magar: 'مگر',
+  phir: 'پھر', fir: 'پھر', bhi: 'بھی', bhe: 'بھی', hi: 'ہی', to: 'تو', toh: 'تو', na: 'نہ', nahi: 'نہیں', nahin: 'نہیں', nai: 'نہیں', nhi: 'نہیں', mat: 'مت',
+  haan: 'ہاں', han: 'ہاں', ji: 'جی', jee: 'جی', kya: 'کیا', kyaa: 'کیا', kyun: 'کیوں', kyon: 'کیوں', kyu: 'کیوں', kaise: 'کیسے', kese: 'کیسے', kaisa: 'کیسا', kaisi: 'کیسی',
+  kahan: 'کہاں', kaha: 'کہا', kab: 'کب', kaun: 'کون', kon: 'کون', kitna: 'کتنا', kitni: 'کتنی', kitne: 'کتنے',
+  abhi: 'ابھی', ab: 'اب', aaj: 'آج', aj: 'آج', kal: 'کل', parson: 'پرسوں', jaldi: 'جلدی', baad: 'بعد', pehle: 'پہلے', pahle: 'پہلے', hamesha: 'ہمیشہ', kabhi: 'کبھی', aksar: 'اکثر',
+  sirf: 'صرف', bilkul: 'بالکل', zaroor: 'ضرور', shayad: 'شاید', zaroorat: 'ضرورت', chahiye: 'چاہیے', chahye: 'چاہیے', chaiye: 'چاہیے',
+  sakta: 'سکتا', sakti: 'سکتی', sakte: 'سکتے', raha: 'رہا', rahi: 'رہی', rahe: 'رہے', rha: 'رہا', rhi: 'رہی', rhe: 'رہے',
+  gaya: 'گیا', gayi: 'گئی', gaye: 'گئے', diya: 'دیا', liya: 'لیا', liye: 'لیے', diye: 'دیے',
+  dekho: 'دیکھو', dekhna: 'دیکھنا', dekha: 'دیکھا', dekhi: 'دیکھی', suno: 'سنو', sunna: 'سننا', suna: 'سنا', suni: 'سنی',
+  bolo: 'بولو', bolna: 'بولنا', bola: 'بولا', boli: 'بولی', batao: 'بتاؤ', batana: 'بتانا', bataya: 'بتایا', bataiye: 'بتائیے', bataein: 'بتائیں', batayein: 'بتائیں',
+  samajh: 'سمجھ', samajhna: 'سمجھنا', samjha: 'سمجھا', samjhi: 'سمجھی', jao: 'جاؤ', jana: 'جانا', aao: 'آؤ', aana: 'آنا', aaya: 'آیا', aayi: 'آئی', aaye: 'آئے',
+  khao: 'کھاؤ', khana: 'کھانا', khaya: 'کھایا', piyo: 'پیو', peena: 'پینا', pina: 'پینا', so: 'سو', sona: 'سونا', utho: 'اٹھو', baitho: 'بیٹھو',
+  chalo: 'چلو', chalna: 'چلنا', chala: 'چلا', chali: 'چلی', chale: 'چلے', ruko: 'رکو', kholo: 'کھولو', kholna: 'کھولنا', band: 'بند', chalao: 'چلاؤ', chalana: 'چلانا', lagao: 'لگاؤ', lagana: 'لگانا',
+  do: 'دو', dena: 'دینا', dijiye: 'دیجیے', dedo: 'دے دو', lo: 'لو', lena: 'لینا', lijiye: 'لیجیے', mila: 'ملا', mili: 'ملی', mile: 'ملے', milna: 'ملنا', milta: 'ملتا', milti: 'ملتی', milte: 'ملتے',
+  pata: 'پتہ', maloom: 'معلوم', yaad: 'یاد', yad: 'یاد', bhool: 'بھول', bhul: 'بھول', sochna: 'سوچنا', socha: 'سوچا', sochta: 'سوچتا', sochti: 'سوچتی',
+  kehna: 'کہنا', kehta: 'کہتا', kehti: 'کہتی', kehte: 'کہتے', kahani: 'کہانی', sunao: 'سناؤ', dikhao: 'دکھاؤ', dikhana: 'دکھانا', dikha: 'دکھا',
+  acha: 'اچھا', accha: 'اچھا', achha: 'اچھا', achi: 'اچھی', achhi: 'اچھی', acchi: 'اچھی', ache: 'اچھے', achhe: 'اچھے', acche: 'اچھے',
+  bura: 'برا', buri: 'بری', bure: 'برے', bara: 'بڑا', bari: 'بڑی', bare: 'بڑے', chota: 'چھوٹا', chhota: 'چھوٹا', choti: 'چھوٹی', chhoti: 'چھوٹی', chote: 'چھوٹے', chhote: 'چھوٹے',
+  naya: 'نیا', nayi: 'نئی', naye: 'نئے', purana: 'پرانا', purani: 'پرانی', purane: 'پرانے', theek: 'ٹھیک', thik: 'ٹھیک', sahi: 'صحیح', galat: 'غلط', ghalat: 'غلط',
+  mushkil: 'مشکل', asaan: 'آسان', aasan: 'آسان', zaroori: 'ضروری', zruri: 'ضروری', khaas: 'خاص', khas: 'خاص', ahem: 'اہم',
+  thora: 'تھوڑا', thoda: 'تھوڑا', thori: 'تھوڑی', thodi: 'تھوڑی', thore: 'تھوڑے', thode: 'تھوڑے', zyada: 'زیادہ', ziada: 'زیادہ', zyda: 'زیادہ',
+  bahut: 'بہت', bohot: 'بہت', bohat: 'بہت', bohut: 'بہت', bht: 'بہت', kam: 'کم',
+  ek: 'ایک', aik: 'ایک', ik: 'ایک', teen: 'تین', char: 'چار', panch: 'پانچ', chhe: 'چھ', saat: 'سات', aath: 'آٹھ', nau: 'نو', das: 'دس', sau: 'سو', hazar: 'ہزار', hazaar: 'ہزار', lakh: 'لاکھ', crore: 'کروڑ',
+  aadha: 'آدھا', adha: 'آدھا', aadhi: 'آدھی', adhi: 'آدھی', poora: 'پورا', pura: 'پورا', poori: 'پوری', puri: 'پوری', poore: 'پورے', pure: 'پورے',
+  koi: 'کوئی', kuch: 'کچھ', kch: 'کچھ', sab: 'سب', sb: 'سب', har: 'ہر', dono: 'دونوں', sabhi: 'سبھی', sabse: 'سب سے',
+  log: 'لوگ', logon: 'لوگوں', bhai: 'بھائی', yaar: 'یار', yr: 'یار', dost: 'دوست', aadmi: 'آدمی', admi: 'آدمی', banda: 'بندہ', larki: 'لڑکی', ladki: 'لڑکی', larka: 'لڑکا', ladka: 'لڑکا', bachay: 'بچے', bacha: 'بچہ', bacche: 'بچے',
+  ghar: 'گھر', kaam: 'کام', din: 'دن', raat: 'رات', subah: 'صبح', subha: 'صبح', shaam: 'شام', sham: 'شام', waqt: 'وقت', waqat: 'وقت', baat: 'بات', baatein: 'باتیں', batein: 'باتیں',
+  cheez: 'چیز', cheezein: 'چیزیں', jagah: 'جگہ', jaga: 'جگہ', naam: 'نام', dil: 'دل', duniya: 'دنیا', zindagi: 'زندگی', zindagee: 'زندگی', khushi: 'خوشی', gham: 'غم', pyar: 'پیار', pyaar: 'پیار', mohabbat: 'محبت', mohabat: 'محبت',
+  umeed: 'امید', ummid: 'امید', madad: 'مدد', sawal: 'سوال', sawaal: 'سوال', jawab: 'جواب', paisa: 'پیسہ', paise: 'پیسے', pese: 'پیسے', rupay: 'روپے',
+  allah: 'اللہ', khuda: 'خدا', muhammad: 'محمد', pakistan: 'پاکستان', urdu: 'اردو', quran: 'قرآن', namaz: 'نماز', roza: 'روزہ', dua: 'دعا', salam: 'سلام', shukriya: 'شکریہ', khair: 'خیر', haal: 'حال',
+  sehat: 'صحت', tabiyat: 'طبیعت', tabiat: 'طبیعت', dard: 'درد', bimari: 'بیماری', dawai: 'دوا', dawa: 'دوا', doctor: 'ڈاکٹر', hospital: 'ہسپتال', school: 'سکول', college: 'کالج', parhai: 'پڑھائی', padhai: 'پڑھائی',
+  office: 'آفس', gari: 'گاڑی', gaari: 'گاڑی', rasta: 'راستہ', raasta: 'راستہ', shehar: 'شہر', seher: 'شہر', gaon: 'گاؤں', mulk: 'ملک', asman: 'آسمان', aasman: 'آسمان', zameen: 'زمین', zamin: 'زمین',
+  pani: 'پانی', paani: 'پانی', chai: 'چائے', chaye: 'چائے', doodh: 'دودھ', dudh: 'دودھ', roti: 'روٹی', chawal: 'چاول', sabzi: 'سبزی', gosht: 'گوشت', meetha: 'میٹھا', mitha: 'میٹھا', mithai: 'مٹھائی',
+  phal: 'پھل', seb: 'سیب', kela: 'کیلا', anday: 'انڈے', anda: 'انڈا', namak: 'نمک', cheeni: 'چینی', chini: 'چینی', mirch: 'مرچ', masala: 'مصالحہ',
+  kapra: 'کپڑا', kapre: 'کپڑے', joota: 'جوتا', jootay: 'جوتے', chabi: 'چابی', kitab: 'کتاب', kitaab: 'کتاب', kaghaz: 'کاغذ', qalam: 'قلم', tasveer: 'تصویر', gaana: 'گانا', gana: 'گانا', geet: 'گیت', film: 'فلم',
+  khabar: 'خبر', akhbar: 'اخبار', mausam: 'موسم', barish: 'بارش', baarish: 'بارش', dhoop: 'دھوپ', garmi: 'گرمی', sardi: 'سردی', hawa: 'ہوا', roshni: 'روشنی', andhera: 'اندھیرا',
+  awaz: 'آواز', aawaz: 'آواز', zubaan: 'زبان', zaban: 'زبان', aankh: 'آنکھ', ankh: 'آنکھ', aankhein: 'آنکھیں', haath: 'ہاتھ', hath: 'ہاتھ', pair: 'پیر', sar: 'سر', dimagh: 'دماغ', dimaag: 'دماغ', chehra: 'چہرہ', baal: 'بال',
+  kamra: 'کمرہ', darwaza: 'دروازہ', khirki: 'کھڑکی', deewar: 'دیوار', diwar: 'دیوار', bistar: 'بستر', kursi: 'کرسی', mez: 'میز', bijli: 'بجلی', bazaar: 'بازار', bazar: 'بازار', dukan: 'دکان', dukaan: 'دکان',
+  safar: 'سفر', jahaz: 'جہاز', ticket: 'ٹکٹ', ghanta: 'گھنٹہ', ghante: 'گھنٹے', hafta: 'ہفتہ', hafte: 'ہفتے', mahina: 'مہینہ', mahine: 'مہینے', saal: 'سال', sal: 'سال',
+  shadi: 'شادی', shaadi: 'شادی', rishta: 'رشتہ', walid: 'والد', walida: 'والدہ', abbu: 'ابو', abu: 'ابو', ammi: 'امی', ami: 'امی', maa: 'ماں', baap: 'باپ', behan: 'بہن', behen: 'بہن', beta: 'بیٹا', beti: 'بیٹی',
+  dushman: 'دشمن', padosi: 'پڑوسی', ustad: 'استاد', shagird: 'شاگرد', malik: 'مالک', khwab: 'خواب', khwaab: 'خواب', neend: 'نیند', aaram: 'آرام', aram: 'آرام', thakan: 'تھکن', bhook: 'بھوک', bhuk: 'بھوک', pyas: 'پیاس', pyaas: 'پیاس',
+  khauf: 'خوف', dar: 'ڈر', gussa: 'غصہ', ghussa: 'غصہ', hansi: 'ہنسی', rona: 'رونا', aansu: 'آنسو', ansu: 'آنسو', muskurahat: 'مسکراہٹ', yaqeen: 'یقین', yaqin: 'یقین', bharosa: 'بھروسہ', imaan: 'ایمان', iman: 'ایمان',
+  taqdeer: 'تقدیر', qismat: 'قسمت', kismat: 'قسمت', naseeb: 'نصیب', nasib: 'نصیب',
+  seas: 'سیز', ai: 'اے آئی', ok: 'اوکے', okay: 'اوکے', hello: 'ہیلو', bye: 'بائے', please: 'پلیز', sorry: 'سوری', thanks: 'تھینکس', phone: 'فون', number: 'نمبر', message: 'میسج', photo: 'فوٹو', video: 'ویڈیو', music: 'میوزک', song: 'سونگ', news: 'نیوز', time: 'ٹائم',
+}
+function romanToUrdu(text) {
+  let s = ' ' + String(text || '').toLowerCase().replace(/[’']/g, '').replace(/([,.!?;:])/g, ' $1 ').replace(/\s+/g, ' ') + ' '
+  for (const [a, b] of ROMAN_PHRASES) s = s.split(' ' + a + ' ').join(' ' + b + ' ')
+  s = s.replace(/[a-z]+/g, (w) => ROMAN_WORDS[w] || w)
+  return s.replace(/\s+/g, ' ').trim()
+}
 function voiceLang(text, lang) {
   const k = String(lang || '').toLowerCase()
   if (k === 'urdu' || k === 'roman') return 'ur'
@@ -359,6 +443,8 @@ function voiceLang(text, lang) {
   if (/[\uAC00-\uD7AF]/.test(t)) return 'ko'
   if (/[\u0400-\u04FF]/.test(t)) return 'ru'
   if (hasUrduScript(t)) return URDU_ONLY.test(t) ? 'ur' : 'ar'
+  const hits = t.match(ROMAN_HINT)
+  if (hits && new Set(hits.map(w => w.toLowerCase())).size >= 2) return 'ur'
   return 'en'
 }
 function speechChunks(text, size = 190) {
@@ -405,7 +491,10 @@ async function tts(env, text, male, lang, tone, voice, rate) {
      Arabic answer is never read by the English voice just because English was
      chosen in settings. */
   const same = ptl && (ptl.toLowerCase().slice(0, 2) === auto.toLowerCase() || (auto === 'en' && ptl.toLowerCase().startsWith('en')))
-  const free = () => freeVoice(t, same ? ptl : auto, (preset && preset.speed) || (Number(rate) < 0.9 ? '0.7' : ''))
+  /* Roman Urdu goes to the free voice in Urdu letters, so the Urdu voice reads
+     it the Urdu way instead of reading English letters. */
+  const spoken = auto === 'ur' && /[a-z]/i.test(t) ? romanToUrdu(t) : t
+  const free = () => freeVoice(spoken, same ? ptl : auto, (preset && preset.speed) || (Number(rate) < 0.9 ? '0.7' : ''))
   if (preset && preset.tl) return free() // an explicit free voice was picked: no cloud key involved
   let err = null
   if (env.GEMINI_API_KEY) {
